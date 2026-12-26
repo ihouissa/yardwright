@@ -1,0 +1,15 @@
+name: An idea
+description: Something that would help a yard
+labels: [idea]
+body:
+  - type: textarea
+    id: day
+    attributes:
+      label: "What is the problem on a normal day?"
+      description: "Tell it as it happens in the yard."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: "What would help?"

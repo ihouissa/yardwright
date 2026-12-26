@@ -1,0 +1,12 @@
+/* Made by scripts/tokens.mjs from pack/tokens. Do not edit. */
+/* Yardwright: the only file that differs between apps. */
+:root, [data-app="yardwright"] {
+  --fam-accent: #2563eb;
+  --fam-accent-menu: var(--fam-accent);
+}
+[data-theme="dark"], [data-app="yardwright"][data-theme="dark"], [data-theme="dark"] [data-app="yardwright"] {
+  --fam-accent: #6c9dff;
+}
+@media (prefers-color-scheme: dark) { [data-theme="auto"], [data-app="yardwright"][data-theme="auto"], [data-theme="auto"] [data-app="yardwright"] {
+  --fam-accent: #6c9dff;
+} }

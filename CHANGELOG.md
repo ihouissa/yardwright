@@ -1,0 +1,12 @@
+# Changes
+
+## 0.1.0
+
+The first public version.
+
+- Yard plan with stages, sheds, lifts and crews, warnings, and "What if a boat is late?"
+- Jobs with programme, work, costs, hours and bills
+- Lift bookings, a booking page for customers, and yard rules
+- Phone pages for a crew and for an owner
+- 3D map of a made-up yard, and an editor for its areas
+- Light and dark mode

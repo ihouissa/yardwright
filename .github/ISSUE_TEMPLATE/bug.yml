@@ -1,0 +1,16 @@
+name: Something is wrong
+description: The app does something that it should not do
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened?"
+      description: "What did you do, what did you see, and what did you expect? Use made-up names only."
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Browser and device
+      placeholder: Firefox on a laptop

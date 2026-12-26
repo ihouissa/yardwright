@@ -1,0 +1,15 @@
+{
+  "name": "yardwright",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plans the work of a boatyard: many boats, with the same crews, sheds and lifts",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "python3 app/serve.py",
+    "test": "node app/plan.test.mjs && node app/cost.test.mjs",
+    "test:browser": "node tests/browser.mjs"
+  },
+  "devDependencies": { "agent-browser": "0.27.0" }
+}

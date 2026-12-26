@@ -1,0 +1,36 @@
+# Jobs, costs and bills
+
+![The programme of one job](pictures/programme.webp)
+
+Each boat has one job with six pages.
+
+| Page | What it holds |
+|---|---|
+| Overview | The boat, price, expected cost, extra work, manager, promised date, notes |
+| Programme | Stages and tasks on their days, and what waits for what. A strong edge means no spare days |
+| Work | Tasks to tick, permits, hold-ups, signatures, new tasks |
+| Costs | Price, planned, spent, ordered and expected cost, by kind and by stage |
+| Hours | Used and planned hours for each stage |
+| Bills | What is ready to bill, and what is paid or late |
+
+## How the expected cost is worked out
+
+![Costs of one job](pictures/costs.webp)
+
+- **Hours:** used + left. When a stage is 20 % done, "left" follows its speed until now. Before that, it follows the plan. You can type your own number.
+- **Materials and outside companies:** the plan, or what is spent and ordered if that is more.
+- **Fixed price:** the price stays the same, except for agreed extra work. **By the hour:** the price follows the hours and the materials.
+- The profit is before the general costs of the yard, such as rent.
+
+A stage can go on a bill once, when it is done.
+
+## Extra work
+
+![Phone pages: crew, owner, booking, map](pictures/phone.webp)
+
+1. A crew finds something and reports it on the phone page.
+2. The office gives it a price and days.
+3. The owner opens a page and says yes or no.
+4. After a yes, the app shows what the extra work does to the plan.
+
+In the demo you open these pages yourself, in the menu under "See it as". Nothing is sent.
