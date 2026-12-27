@@ -19,6 +19,8 @@ flowchart LR
 
 **Barcodes.** `codes.js` knows what a code means: a thing, a pack size, a shelf. `scan.js` gets the code from the camera, a picture or a scanner. The reader is a file in the app, and loads only when somebody scans. Nothing is asked from another website.
 
+**Prices.** The sums are in `family/price.js`, which all apps of [All Hands Build](https://github.com/ihouissa/all-hands-build) share, with its [rules in words](../app/family/price.md) and shared test cases. Yardwright makes the lines: a stage is one line with its hours, materials, outside cost and the rates of its crew, and a lift is a second line without markup. What is used, ordered, expected and billed is worked out in `cost.js`.
+
 **A new plan is only a proposal.** A question such as "what if this boat is a week late?" makes a copy of the state and plans it again. The page compares the two and shows the difference. The saved state changes only when a person clicks "Use this plan".
 
 **How it plans again.** Nothing starts earlier than it was planned. A stage waits for the stages before it, for its shed or lift, and for enough people in the crew. Time is counted in working days.

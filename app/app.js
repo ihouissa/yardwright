@@ -4,6 +4,7 @@ import * as P from './plan.js';
 import * as C from './cost.js';
 import {jobs, jobPage, billPage} from './job.js';
 import {bookings, bookPage, rulesPage} from './book.js';
+import {extraPanel, askedPrice, ownerPrice, leave} from './pricing.js';
 import {askPage, askedNow, storePage, runnerPage, storeToday} from './shop.js';
 import {newStore} from './demo-store.js';
 import {upgrade} from './store.js';
@@ -127,19 +128,21 @@ main.addEventListener('click', e => {
 main.addEventListener('change', e => { if (e.target.id === 'boss') { boss = e.target.value; draw(); } if (e.target.id === 'lateBoat') { from.boat = e.target.value; whatIf(); } });
 
 /* Extra work on a boat */
+let pricing = null;
+main.addEventListener('click', e => { const id = e.target.closest('[data-toprice]')?.dataset.toprice; if (id) { pricing = id; draw(); $(`[data-ask="${id}"] [name=days]`)?.focus(); } });
 export function extrasList(b) {
-  const xs = S.extras.filter(x => x.boat === b.id);
+  const xs = S.extras.filter(x => x.boat === b.id), found = xs.filter(x => x.answer === 'found'), toPrice = found.find(x => x.id === pricing) ?? found[0]; // one at a time
   return xs.length ? `<h2>Extra work</h2>${xs.map(x => `<div class="extra"><b>${esc(x.name)}</b><b>${x.price ? money(x.price) : ''}</b><p>${esc(x.words)} <br>Found by ${esc(x.by)}, ${day(x.day)}.</p><span>${x.days ? plural(x.days, 'day') : ''}</span>${x.photo ? `<img src="${esc(x.photo)}" alt="Photo of the extra work">` : ''}${
       x.answer === 'asked' ? `<div class="row"><span class="fam-state" data-tone="late">${icon('warn')}Waits for ${esc(b.owner)}</span><a class="fam-btn" href="#/owner/${x.id}">Open the owner's page</a><button class="fam-btn" data-effect="${x.id}">See what a yes does to the plan</button></div>` : x.answer === 'yes' ? `<div class="row"><span class="fam-state">${icon('check')}Agreed by ${esc(x.who)}, ${esc(x.when)}</span></div>` : x.answer === 'no' ? `<div class="row"><span>Refused by ${esc(x.who)}, ${esc(x.when)}</span></div>`
-      : `<form data-price="${x.id}"><label class="fam-field">Days<input class="fam-input" name="days" type="number" min="1" max="60" required inputmode="numeric"></label><label class="fam-field">People<input class="fam-input" name="people" type="number" min="1" max="6" value="1" required inputmode="numeric"></label><label class="fam-field">Price, $<input class="fam-input" name="price" type="number" min="1" required inputmode="decimal"></label><button class="fam-btn" data-kind="main">Ask the owner</button></form>`}</div>`).join('')}` : '';
+      : x === toPrice ? '' : `<div class="row"><button class="fam-btn" data-toprice="${x.id}">Give it a price</button></div>`}</div>${x === toPrice ? extraPanel(x) : ''}`).join('')}` : '';
 }
 main.addEventListener('click', e => { const id = e.target.closest('[data-effect]')?.dataset.effect; if (!id) return; const x = extra(id); propose({plan: agreed(S, id, boat(x.boat).owner), boat: x.boat, title: `The owner says yes: ${x.name.toLowerCase()}`, said: 'The extra work is in the plan.'}); });
 main.addEventListener('submit', e => {
-  const id = e.target.dataset.price; if (!id) return;
+  const id = e.target.dataset.ask; if (!id) return;
   e.preventDefault();
-  const f = new FormData(e.target), next = structuredClone(S);
-  Object.assign(next.extras.find(x => x.id === id), {days: +f.get('days'), people: Math.min(+f.get('people'), crew(extra(id).crew).people), price: +f.get('price'), answer: 'asked'});
-  keep(next); draw(); toast('Ready for the owner. In the real app you send them the link.');
+  const said = askedPrice(extra(id)), next = structuredClone(S); if (!said) return;
+  Object.assign(next.extras.find(x => x.id === id), {...said, answer: 'asked'});
+  leave(); keep(next); draw(); toast('Ready for the owner. In the real app you send them the link.');
 });
 
 /* Today */
@@ -190,7 +193,7 @@ function owner(id) {
   const x = extra(id); if (!x?.price) return location.replace('#/plan');
   const b = boat(x.boat), then = x.answer === 'asked' ? P.boatOf(agreed(S, id, ''), b.id) : b;
   main.innerHTML = `<div class="thin"><div class="top">${logo}<a href="#/boat/${b.id}">Leave</a></div><img class="boat" src="${pic(b)}" alt="${esc(b.name)}"><p>${esc(S.yard)} asks you to agree to extra work on ${esc(b.name)}.</p>
-    <h1>${esc(x.name)}</h1><p style="margin:.5rem 0 1.25rem">${esc(x.words)}</p>${x.photo ? `<img class="boat" src="${esc(x.photo)}" alt="Photo of the work">` : ''}<p class="fam-figure">${money(x.price)}</p>
+    <h1>${esc(x.name)}</h1><p style="margin:.5rem 0 1.25rem">${esc(x.words)}</p>${x.photo ? `<img class="boat" src="${esc(x.photo)}" alt="Photo of the work">` : ''}${ownerPrice(x)}
     <dl class="fam-facts"><dt>Work</dt><dd>${plural(x.days, 'day')}</dd><dt>Boat ready</dt><dd>${P.lastDay(then) !== P.lastDay(b) ? `<s class="fam-soft">${day(P.lastDay(b))}</s> ` : ''}${day(P.lastDay(then))}</dd><dt>Found</dt><dd>${day(x.day)}</dd></dl>
     ${x.answer === 'asked' ? `<form id="answer"><label class="fam-field">Your name<input class="fam-input" name="who" required maxlength="80" autocomplete="name" value="${esc(b.owner)}"></label><p style="margin-top:.75rem">Work starts only after you say yes. Your name and the date are kept with your answer.</p><div class="row"><button class="fam-btn" data-kind="main" value="yes">Yes, do the work</button><button class="fam-btn" value="no">No</button></div></form>` : `<p class="fam-state">${x.answer === 'yes' ? icon('check') + 'You said yes' : 'You said no'}. ${esc(x.who)}, ${esc(x.when)}.</p>`}</div>`;
   if ($('#answer')) $('#answer').onsubmit = e => {
@@ -210,7 +213,7 @@ export function draw() {
   $$('#side a.fam-nav').forEach(a => { const p = a.hash.split('/')[1]; if (p === here || p === 'boats' && here === 'boat' || p === 'bookings' && here === 'book') a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('#mapPage').hidden = here !== 'map'; main.hidden = here === 'map'; $('#tip').hidden = true;
   if (here === 'map') { main.innerHTML = ''; import('./map.js').then(m => m.openMap(id)); }
-  else ({plan, boats: jobs, bill: () => billPage(id), today, bookings, rules: rulesPage, book: () => bookPage(id), boat: () => jobPage(id, tab), crew: () => tab === 'store' && S.crews.some(c => c.id === id) ? askPage(id, more) : crewPage(id), store: () => storePage(id, tab), runner: runnerPage, owner: () => owner(id)}[here] ?? plan)();
+  else ({plan, boats: jobs, bill: () => billPage(id), today, bookings, rules: rulesPage, book: () => bookPage(id), boat: () => jobPage(id, tab, more), crew: () => tab === 'store' && S.crews.some(c => c.id === id) ? askPage(id, more) : crewPage(id), store: () => storePage(id, tab), runner: runnerPage, owner: () => owner(id)}[here] ?? plan)();
   const key = here + (id ?? '') + (here === 'crew' || here === 'store' ? tab ?? '' : ''); if (place !== null && place !== key) { scrollTo(0, 0); cameraOff(); } place = key;
   document.title = ({plan: 'Yard plan', boats: 'Jobs', bill: 'Bill', today: 'Today', map: 'Map', bookings: 'Bookings', book: 'Book a lift', rules: 'Yard rules', boat: boat(id)?.name, crew: tab === 'store' ? 'Ask the store' : 'My jobs', store: 'Store', runner: 'Deliveries', owner: 'Extra work'}[here] ?? 'Yard plan') + ' · Yardwright';
 }

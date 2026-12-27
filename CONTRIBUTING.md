@@ -39,6 +39,8 @@ The tests start their own server. On a computer without a graphics card, the 3D 
 | Place | What |
 |---|---|
 | `app/plan.js`, `app/cost.js`, `app/store.js`, `app/codes.js`, `app/sheet.js` | The rules. No page code, so they can be tested alone |
+| `app/family/price.js` and `price.md` | The price rules, shared with the other apps. Do not change them here |
+| `app/pricing.js` | The price screens. They use `app/family/price-builder.js` |
 | `app/app.js`, `job.js`, `book.js`, `shop.js`, `stock.js`, `buy.js`, `map.js` |
 | `app/scan.js`, `app/zxing/` | Reads barcodes and makes QR codes. `zxing/` comes from another project: do not change it here | The pages |
 | `app/demo.js`, `demo-costs.js`, `demo-store.js` | The made-up data |

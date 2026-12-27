@@ -1,0 +1,1041 @@
+{
+ "about": "Shared cases for the price rules. Every app must give these results, in any language. The numbers were worked out by hand; \"why\" has the sum. A field that is not in \"expect\" is not tested.",
+ "version": 1,
+ "round": [
+  {
+   "n": 1.005,
+   "is": 1.01
+  },
+  {
+   "n": -1.005,
+   "is": -1.01
+  },
+  {
+   "n": 2.344999,
+   "is": 2.34
+  },
+  {
+   "n": 0,
+   "is": 0
+  },
+  {
+   "n": -0.004,
+   "is": 0
+  },
+  {
+   "n": 1234567.895,
+   "is": 1234567.9
+  },
+  {
+   "n": 2.5,
+   "step": 1,
+   "is": 3
+  },
+  {
+   "n": -2.5,
+   "step": 1,
+   "is": -3
+  },
+  {
+   "n": 2.4999,
+   "step": 1,
+   "is": 2
+  },
+  {
+   "n": 14.9,
+   "step": 10,
+   "is": 10
+  },
+  {
+   "n": 15,
+   "step": 10,
+   "is": 20
+  },
+  {
+   "n": 1.125,
+   "step": 0.05,
+   "is": 1.15
+  },
+  {
+   "n": 1.12,
+   "step": 0.05,
+   "is": 1.1
+  },
+  {
+   "n": 10000000.004999995,
+   "is": 10000000.01
+  },
+  {
+   "n": -10000000.004999995,
+   "is": -10000000.01
+  },
+  {
+   "n": 10000000.00499998,
+   "is": 10000000
+  },
+  {
+   "n": -10000000.00499998,
+   "is": -10000000
+  },
+  {
+   "n": 10000004.999999994,
+   "step": 10,
+   "is": 10000010
+  }
+ ],
+ "cases": [
+  {
+   "name": "hours and materials",
+   "why": "5.6 h x 75 = 420, 72 + 20% = 86.40. Cost 252 + 72.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 4,
+        "hours": 1.4,
+        "mat": 18
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 506.4,
+    "net": 506.4,
+    "tax": 75.96,
+    "total": 582.36,
+    "hours": 5.6,
+    "cost": 324,
+    "wages": 252,
+    "mat": 72,
+    "profit": 182.4,
+    "perHour": 77.57,
+    "complete": true
+   }
+  },
+  {
+   "name": "a set price has no known cost",
+   "why": "2 x 130. We cannot say what it costs, so there is no profit.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 2,
+        "rate": 130
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 260,
+    "tax": 39,
+    "total": 299,
+    "cost": 0,
+    "profit": null,
+    "perHour": null,
+    "unknown": [
+     "a"
+    ],
+    "complete": true
+   }
+  },
+  {
+   "name": "a set price with hours and materials",
+   "why": "The price is 2 x 130. The cost is 2 x (0.5 x 45 + 10) = 65.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 2,
+        "rate": 130,
+        "hours": 0.5,
+        "mat": 10
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 260,
+    "cost": 65,
+    "profit": 195,
+    "unknown": [],
+    "hours": 1
+   }
+  },
+  {
+   "name": "outside cost gets the same mark-up",
+   "why": "10 x 75 + (200 + 300) x 1.2.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "hours": 10,
+        "mat": 200,
+        "out": 300
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 1350,
+    "cost": 950,
+    "mat": 200,
+    "out": 300,
+    "wages": 450,
+    "profit": 400
+   }
+  },
+  {
+   "name": "a line with its own rates",
+   "why": "A crew with its own rates: 8 x 115 + 100 x 1.1 = 1030. Cost 8 x 62 + 100 = 596.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "hours": 8,
+        "mat": 100,
+        "charge": 115,
+        "wage": 62,
+        "markup": 0.1
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 1030,
+    "cost": 596,
+    "profit": 434
+   }
+  },
+  {
+   "name": "half a cent goes up",
+   "why": "0.5 x 2.01 = 1.005.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 0.5,
+        "rate": 2.01
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 1.01,
+    "tax": 0.15,
+    "total": 1.16
+   }
+  },
+  {
+   "name": "each line is rounded, then added",
+   "why": "Three lines of 0.335 are 0.34 each, so 1.02, not 1.01.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 0.1,
+        "rate": 3.35
+       },
+       {
+        "id": "b",
+        "qty": 0.1,
+        "rate": 3.35
+       },
+       {
+        "id": "c",
+        "qty": 0.1,
+        "rate": 3.35
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 1.02
+   }
+  },
+  {
+   "name": "numbers that a computer cannot hold exactly",
+   "why": "0.1 + 0.2 = 0.3, and tax on 1.10 is 0.165, so 0.17.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "rate": 0.1
+       },
+       {
+        "id": "b",
+        "qty": 1,
+        "rate": 0.2
+       },
+       {
+        "id": "c",
+        "qty": 1,
+        "rate": 0.8
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 1.1,
+    "tax": 0.17,
+    "total": 1.27
+   }
+  },
+  {
+   "name": "a large job",
+   "why": "A price of 12,345,678.90, 5% deposit. Tax 1,851,851.835 goes up.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "rate": 12345678.9
+       }
+      ]
+     }
+    ],
+    "deposit": 0.05
+   },
+   "expect": {
+    "worked": 12345678.9,
+    "tax": 1851851.84,
+    "total": 14197530.74,
+    "deposit": 709876.54
+   }
+  },
+  {
+   "name": "a discount",
+   "why": "1000 - 50.555 is 949.445, so 949.45. Half goes away from zero.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "rate": 1000
+       }
+      ]
+     }
+    ],
+    "adjust": -50.555
+   },
+   "expect": {
+    "worked": 1000,
+    "net": 949.45,
+    "tax": 142.42,
+    "total": 1091.87
+   }
+  },
+  {
+   "name": "a discount larger than the work",
+   "why": "Money back also rounds away from zero: 15% of -10.10 is -1.515, so -1.52.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "rate": 100
+       }
+      ]
+     }
+    ],
+    "adjust": -110.1
+   },
+   "expect": {
+    "net": -10.1,
+    "tax": -1.52,
+    "total": -11.62
+   }
+  },
+  {
+   "name": "a price added by hand",
+   "why": "100 worked out, 120 asked.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "hours": 1,
+        "mat": 0,
+        "rate": 100
+       }
+      ]
+     }
+    ],
+    "adjust": 20
+   },
+   "expect": {
+    "worked": 100,
+    "net": 120,
+    "tax": 18,
+    "total": 138,
+    "profit": 75,
+    "perHour": 120
+   }
+  },
+  {
+   "name": "extras that nobody chose",
+   "why": "Only the first line counts. An extra without a size does not stop the quote.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "hours": 1,
+        "mat": 140
+       },
+       {
+        "id": "b",
+        "qty": 2,
+        "rate": 130,
+        "option": true
+       },
+       {
+        "id": "c",
+        "qty": null,
+        "rate": 5,
+        "option": true
+       }
+      ]
+     }
+    ],
+    "deposit": 0.2
+   },
+   "expect": {
+    "worked": 243,
+    "tax": 36.45,
+    "total": 279.45,
+    "deposit": 55.89,
+    "rest": 223.56,
+    "complete": true,
+    "missing": []
+   }
+  },
+  {
+   "name": "an extra that the client chose",
+   "why": "243 + 260 = 503.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "hours": 1,
+        "mat": 140
+       },
+       {
+        "id": "b",
+        "qty": 2,
+        "rate": 130,
+        "option": true
+       },
+       {
+        "id": "c",
+        "qty": null,
+        "rate": 5,
+        "option": true
+       }
+      ]
+     }
+    ],
+    "deposit": 0.2
+   },
+   "picks": [
+    "b"
+   ],
+   "expect": {
+    "worked": 503,
+    "tax": 75.45,
+    "total": 578.45,
+    "deposit": 115.69,
+    "rest": 462.76
+   }
+  },
+  {
+   "name": "a chosen extra without a size",
+   "why": "Now the size is missing.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "hours": 1,
+        "mat": 140
+       },
+       {
+        "id": "b",
+        "qty": 2,
+        "rate": 130,
+        "option": true
+       },
+       {
+        "id": "c",
+        "qty": null,
+        "rate": 5,
+        "option": true
+       }
+      ]
+     }
+    ]
+   },
+   "picks": [
+    "c"
+   ],
+   "expect": {
+    "missing": [
+     "c"
+    ],
+    "complete": false
+   }
+  },
+  {
+   "name": "no size yet",
+   "why": "Nobody said how large the ceiling is. It is reported, and it is not in the total.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": null,
+        "rate": 22
+       },
+       {
+        "id": "b",
+        "qty": 1,
+        "rate": 10
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 10,
+    "missing": [
+     "a"
+    ],
+    "unpriced": [],
+    "complete": false,
+    "count": 2
+   }
+  },
+  {
+   "name": "an amount of zero is a missing size",
+   "why": "0 of something is not work.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 0,
+        "rate": 22
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 0,
+    "missing": [
+     "a"
+    ],
+    "complete": false
+   }
+  },
+  {
+   "name": "no price is not a price of zero",
+   "why": "A blank price is reported. A price of 0 is free, and that is an answer.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 3
+       },
+       {
+        "id": "b",
+        "qty": 3,
+        "rate": 0
+       },
+       {
+        "id": "c",
+        "qty": 2,
+        "rate": 50
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 100,
+    "unpriced": [
+     "a"
+    ],
+    "missing": [],
+    "complete": false
+   }
+  },
+  {
+   "name": "hours without an hourly rate have no price",
+   "why": "We know the hours, but nobody said what an hour costs.",
+   "rates": {
+    "markup": 0.2,
+    "tax": 0
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "hours": 2,
+        "mat": 10
+       },
+       {
+        "id": "b",
+        "qty": 1,
+        "mat": 10
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 12,
+    "unpriced": [
+     "a"
+    ],
+    "complete": false
+   }
+  },
+  {
+   "name": "no wage: price yes, profit no",
+   "why": "The client price is known. Our cost is not.",
+   "rates": {
+    "charge": 75,
+    "markup": 0.2,
+    "tax": 0
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "hours": 2,
+        "mat": 10
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 162,
+    "unknown": [
+     "a"
+    ],
+    "profit": null,
+    "complete": true
+   }
+  },
+  {
+   "name": "nothing in it",
+   "why": "An empty estimate is not a price of zero.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": []
+     }
+    ]
+   },
+   "expect": {
+    "worked": 0,
+    "total": 0,
+    "count": 0,
+    "complete": false
+   }
+  },
+  {
+   "name": "worked out to whole dollars",
+   "why": "682.50 rounds up to 683. A price asked by hand is not rounded again.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0,
+    "tax": 0
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "hours": 9.1,
+        "mat": 0
+       }
+      ]
+     }
+    ],
+    "step": 1,
+    "adjust": 0.25
+   },
+   "expect": {
+    "together": 682.5,
+    "worked": 683,
+    "net": 683.25
+   }
+  },
+  {
+   "name": "one line to whole dollars",
+   "why": "99.497 is 99, not 99.50 and then 100. The other line keeps its cents.",
+   "rates": {
+    "charge": 75,
+    "wage": 45,
+    "markup": 0.2,
+    "tax": 0.15
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "rate": 99.497,
+        "step": 1
+       },
+       {
+        "id": "b",
+        "qty": 1,
+        "rate": 99.497
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 198.5
+   },
+   "rows": {
+    "a": 99,
+    "b": 99.5
+   }
+  },
+  {
+   "name": "one line to the nearest ten",
+   "why": "10 h x 100 + 195 x 1.2 = 1234, so 1230. 196 x 1.2 = 235.20, so 1240.",
+   "rates": {
+    "charge": 100,
+    "wage": 50,
+    "markup": 0.2,
+    "tax": 0
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "hours": 10,
+        "mat": 195,
+        "step": 10
+       },
+       {
+        "id": "b",
+        "qty": 1,
+        "hours": 10,
+        "mat": 196,
+        "step": 10
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 2470,
+    "cost": 1391
+   },
+   "rows": {
+    "a": 1230,
+    "b": 1240
+   }
+  },
+  {
+   "name": "measured work with waste and a machine",
+   "why": "Cost only: 90 m3 x (200 x 1.05 + 0.8 h x 50 + 0.1 h x 100) = 90 x 260.",
+   "rates": {
+    "charge": 50,
+    "wage": 50,
+    "markup": 0,
+    "tax": 0
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 90,
+        "hours": 0.8,
+        "mat": 210,
+        "out": 10
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "worked": 23400,
+    "cost": 23400,
+    "profit": 0,
+    "hours": 72
+   }
+  },
+  {
+   "name": "a sent estimate keeps its rates",
+   "why": "Today an hour is 120 and tax is 20%. This one was sent before that.",
+   "rates": {
+    "charge": 120,
+    "wage": 80,
+    "markup": 0.5,
+    "tax": 0.2
+   },
+   "estimate": {
+    "sections": [
+     {
+      "id": "s",
+      "name": "Work",
+      "lines": [
+       {
+        "id": "a",
+        "qty": 1,
+        "hours": 1,
+        "mat": 140
+       }
+      ]
+     }
+    ],
+    "state": "sent",
+    "rates": {
+     "charge": 75,
+     "wage": 45,
+     "markup": 0.2,
+     "tax": 0.15
+    }
+   },
+   "expect": {
+    "worked": 243,
+    "tax": 36.45,
+    "total": 279.45
+   }
+  }
+ ]
+}

@@ -94,6 +94,11 @@ a.n:hover{background:var(--fam-tint)!important}a.n:focus-visible{outline-offset:
 .hbars{display:grid;grid-template-columns:minmax(7rem,14rem) minmax(0,1fr) auto;gap:8px 14px;align-items:center}.hbars small{font-size:var(--fam-text-small);color:var(--fam-soft);text-align:right}.hbars small.bad{color:var(--late)}.hbar{position:relative;height:12px;background:var(--fam-tint);border-radius:2px}.hbar i{display:block;height:100%;border-radius:2px;background:var(--done)}.hbar i.over{background:var(--late)}.hbar b{position:absolute;top:-.2rem;bottom:-.2rem;width:2px;margin-left:-1px;background:var(--fam-ink)}
 .log{display:flex;gap:8px;align-items:end;margin-top:12px}.log label{flex:1}
 
+/* The price of a stage or of extra work: the shared price builder, beside our own plan */
+.pricing{margin:12px 0 20px;padding:14px 16px 16px;border:1px solid var(--fam-line-strong);border-radius:var(--fam-radius-panel);scroll-margin-top:12px}.pricing>header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.pricing>header h2{margin:0}
+form.pricing,.pricing form{display:grid;grid-template-columns:minmax(0,1fr) 288px;grid-template-rows:auto 1fr;gap:4px 24px;align-items:start}.pricing .boxes{grid-column:2;grid-row:1/3;display:grid;gap:10px}.pricing .row{margin-top:4px}.pricing .made>h3{margin-top:18px}.pricing .fam-price-box h3{margin:0}.pricing .fam-price-part{display:none}.pricing .fam-price{gap:0}.pricing .fam-price li:first-child .fam-price-line{border-top:0}.fam-price-box .fam-facts{margin:0}.pricing .fields{margin:6px 0 0}.pricing .fields .fam-field{flex:1 1 7rem}
+.thin .fam-price-box{margin:0 0 12px}
+
 /* Programme of one job */
 .tools2{display:flex;flex-wrap:wrap;align-items:center;gap:0 1.5rem;margin-bottom:.5rem}.tools2 .how{margin:0}
 #gantt{overflow:auto;max-height:70dvh;border:1px solid var(--fam-line);border-radius:var(--fam-radius-panel);background:var(--fam-surface);scrollbar-width:thin}.gsheet{--left:264px;width:calc(var(--left) + var(--t));position:relative}.gbody{position:relative}
@@ -105,6 +110,7 @@ a.n:hover{background:var(--fam-tint)!important}a.n:focus-visible{outline-offset:
 .gbody svg{position:absolute;z-index:1;left:var(--left);top:0;max-width:none;pointer-events:none}.gbody svg path{fill:none;stroke:var(--wait);stroke-width:1}.gbody svg .tipp{fill:var(--wait);stroke:none}.gnow,.gend{position:absolute;z-index:1;top:0;bottom:0;left:calc(var(--left) + var(--x));width:1px;background:var(--fam-ink)}.gend{width:2px;background:var(--wait)}
 
 @media(max-width:899px){
+  form.pricing,.pricing form{display:flex;flex-direction:column;align-items:stretch;gap:14px}.pricing{padding:12px}.pricing .row{margin:0}.pricing .row .fam-btn{flex:1}
   .starts{grid-template-columns:1fr}.line{grid-template-columns:1fr}.line>.seg{justify-self:stretch;display:flex}.seg>*{padding:0 .5rem}
   .facts{grid-template-columns:1fr 1fr}.gsheet{--left:8.75rem}.gn{width:8.75rem;padding-left:10px;border-right:1px solid var(--fam-line)}.g>.gd,.g>.gs{display:none}.task2 .gn{padding-left:1.1rem}.sh{display:none}.stage .in{padding-left:.25rem}
   .hbars{grid-template-columns:1fr auto;gap:.2rem 1rem}.hbars .hbar{grid-column:1/-1;margin-bottom:.6rem}.hbars small{grid-column:2}.fields label{flex:1 1 8rem}
