@@ -19,7 +19,7 @@ for (const [name, path, hide, show, gone, ready] of [['map', '/app.html#/map', '
   ok(name + ': the panels come back', ev(`return ${JSON.stringify(gone)}.every(seen)&&document.activeElement===q('${hide}')`));
 }
 // Tab through each page: the focus must always be on something you can see, with a line round it.
-for (const [p, n] of [['app.html#/plan', 16], ['app.html#/boats', 14], ['app.html#/rules', 22], ['app.html#/crew/paint', 8], ['app.html#/book', 9], ['app.html#/map', 11], ['', 16]]) {
+for (const [p, n] of [['app.html#/plan', 16], ['app.html#/boats', 14], ['app.html#/rules', 22], ['app.html#/crew/paint', 8], ['app.html#/store', 14], ['app.html#/store/stock', 12], ['app.html#/crew/paint/store', 10], ['app.html#/runner', 8], ['app.html#/book', 9], ['app.html#/map', 11], ['', 16]]) {
   ab('open', 'about:blank'); ab('open', `${B}/${p}`); await sleep(p === '' || /map/.test(p) ? 2500 : 500); const wrong = []; let count = 0;
   for (let i = 0; i < n; i++) { ab('press', 'Tab'); const r = ev(`await w(30);const a=document.activeElement;if(a===document.body)return 0;const t=a.matches('.opt input')?a.nextElementSibling:a,s=getComputedStyle(t),b=t.getBoundingClientRect();return [(a.ariaLabel||a.innerText||a.id||a.tagName).slice(0,30),s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=2,b.width>0&&b.bottom>0&&b.top<innerHeight&&b.right>0&&b.left<innerWidth]`); if (r === 0) break; count++; if (!r[1] || !r[2]) wrong.push(r); }
   ok(`Tab on ${p || 'viewer'}: ${count} things, focus always seen`, count > 4 && !wrong.length || wrong);

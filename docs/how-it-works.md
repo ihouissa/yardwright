@@ -7,13 +7,15 @@ flowchart LR
   state --> cost["cost.js<br>money rules"]
   plan --> pages["Pages<br>plan, jobs, bookings, map"]
   cost --> pages
+  state --> store["store.js<br>store rules"]
+  store --> pages
   pages -- "a person decides" --> state
   state <--> browser[("Browser storage")]
 ```
 
-**One state.** Everything the app knows is one object: boats with their stages, crews, lifts, rules, bookings, hours, orders and bills. It is saved in the browser under the name `yardwright-demo-1`. If the form of the data changes, `app.js` brings older saved data up to date.
+**One state.** Everything the app knows is one object: boats with their stages, crews, lifts, rules, bookings, hours, orders, bills and the store. It is saved in the browser under the name `yardwright-demo-1`. If the form of the data changes, `app.js` brings older saved data up to date.
 
-**Rules without pages.** `plan.js` and `cost.js` get a state and give an answer. They never touch the page, so the tests can run them alone.
+**Rules without pages.** `plan.js`, `cost.js` and `store.js` get a state and give an answer. They never touch the page, so the tests can run them alone, and a server can use them later. A step in the store that is not allowed gives an error with words for the person, and changes nothing.
 
 **A new plan is only a proposal.** A question such as "what if this boat is a week late?" makes a copy of the state and plans it again. The page compares the two and shows the difference. The saved state changes only when a person clicks "Use this plan".
 

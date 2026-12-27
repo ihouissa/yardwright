@@ -24,6 +24,8 @@ Each boat has one job with six pages.
 
 A stage can go on a bill when it is done. A fixed price goes on one bill. When the owner pays by the hour, hours and invoices that come after a bill go on the next one, under "Added after the last bill".
 
+Things that the [store](store.md) delivers are costs of the job too. They come by themselves, with the number of the request.
+
 ## Extra work
 
 ![Phone pages: crew, owner, booking, map](pictures/phone.webp)
