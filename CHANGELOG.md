@@ -2,6 +2,7 @@
 
 ## Next
 
+- Fixed: a bill that is made keeps its tax and its last day to pay. Before, a new tax or time to pay in the yard rules also changed old bills, even paid ones.
 - Prices: the sums now come from the price rules that all apps of All Hands Build share. A stage and extra work have a price screen: what the price is made from, your own price, the tax, and what is left for you. Agreed and saved prices do not change.
 - The owner sees the price of extra work with and without tax.
 - Fixed: a price that is exactly on a half, such as $805 with tens, could be $10 too low because of the way a computer keeps numbers. This is only for new prices.

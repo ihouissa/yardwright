@@ -15,12 +15,12 @@ export const icon = n => `<svg class="fam-icon i" aria-hidden="true"><use href="
 export const len = n => S.rules.unit === 'ft' ? `${Math.round(n * 3.2808)} ft` : `${+n.toFixed(1)} m`;
 export const pic = b => b.booked ? 'boats/new.svg' : `boats/${b.id}.webp`, day = d => P.say(d), weekday = d => P.say(d, {weekday: 'long', day: 'numeric', month: 'long'});
 
-function read() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 3) { s.store ??= newStore(s.today); upgrade(s.store); return s; } // saved before there was a store
+function read() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 3) { s.store ??= newStore(s.today); upgrade(s.store); return C.keepTerms(s); } // saved before there was a store
   if (s?.v === 1 || s?.v === 2) { // an older demo: keep what the visitor changed and add what is new
     const d = demo(), n = {...d, ...s, v: 3, crews: d.crews, lifts: s.v === 1 ? d.lifts : s.lifts.map(l => ({fee: d.lifts.find(x => x.id === l.id)?.fee ?? 0, ...l}))};
     for (const b of n.boats) { const o = P.boatOf(d, b.id); b.pay ??= o?.pay ?? 'fixed'; b.notes ??= o?.notes ?? []; for (const x of b.stages) { const y = o?.stages.find(q => q.id === x.id); x.budget ??= y?.budget; if (x.done === 1 && x.check) x.signed ??= {who: b.manager, day: P.endOf(x) - 1}; } }
     if (!s.store) { n.store = newStore(n.today); n.costs = n.costs.filter(c => !c.store); } upgrade(n.store);
-    return C.fill(n);
+    return C.fill(C.keepTerms(n));
   } } catch {} return demo(); }
 export let S = read();
 let boss = '', ask = null, chosen = null, wide = 18, from = {boat: null, days: 5}, place = null;

@@ -37,6 +37,8 @@ Extra work has the same screen. If you type only a price, what is left after the
 
 A stage can go on a bill when it is done. A fixed price goes on one bill. When the owner pays by the hour, hours and invoices that come after a bill go on the next one, under "Added after the last bill".
 
+A bill keeps the tax, the name of the tax and the time to pay of the day it is made. When the yard changes these rules, only new bills change.
+
 Things that the [store](store.md) delivers are costs of the job too. They come by themselves, with the number of the request.
 
 ## Extra work

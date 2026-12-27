@@ -42,8 +42,13 @@ export function estimate(crew, {hours = 0, material = 0, outside = 0}, {name = '
   return {step: set === null ? step : null, sections: [{id: 'stage', name, lines}]};
 }
 export const priceOf = (state, crew, budget, more) => totals(estimate(crew, budget, more), rates(state));
-// The amounts of a bill, with its tax.
-export const billTotals = (state, bill) => totals({sections: [{id: 'bill', name: '', lines: bill.items.map((x, i) => ({id: `i${i}`, name: x.name, unit: 'each', qty: 1, rate: x.amount}))}]}, rates(state));
+// A bill keeps the tax and the time to pay of the day it is made, so new yard rules do not change a bill that the owner has.
+const terms = state => ({tax: state.money.tax, taxName: state.money.taxName, terms: state.money.terms});
+export const newBill = (state, bill) => ({id: Math.max(1040, ...state.bills.map(x => x.id)) + 1, day: state.today, state: 'sent', ...terms(state), ...bill});
+// Bills that an older version saved without these values get the ones that the yard has now. Changes `state`.
+export function keepTerms(state) { state.bills = state.bills.map(x => ({...terms(state), ...x})); return state; }
+// The amounts of a bill, with its own tax.
+export const billTotals = bill => totals({sections: [{id: 'bill', name: '', lines: bill.items.map((x, i) => ({id: `i${i}`, name: x.name, unit: 'each', qty: 1, rate: x.amount}))}]}, {markup: 0, tax: bill.tax / 100, taxName: bill.taxName});
 const liftOf = (state, s) => state.lifts.find(l => l.id === s.lift), crewOf = (state, id) => state.crews.find(c => c.id === id);
 export const extraHours = x => (x.days ?? 0) * x.people * DAY;
 // The owner agreed to a price. If the office did not say what the materials cost, what is left after the hours pays for them.
@@ -100,8 +105,8 @@ export function job(state, b) {
     credit: near(sum(list.filter(r => r.done === 1 && r.due < 0), r => -r.due))}; // billed, but more than the work costs now: things came back
 }
 export const total = bill => sum(bill.items, i => i.amount);
-export const dueDay = (state, bill) => bill.day + state.money.terms;
-export const overdue = (state, bill) => bill.state === 'sent' && dueDay(state, bill) < state.today;
+export const dueDay = bill => bill.day + bill.terms;
+export const overdue = (state, bill) => bill.state === 'sent' && dueDay(bill) < state.today;
 // What a manager must look at in the money of a job, the largest amount first.
 export function alerts(state) {
   const out = [];
