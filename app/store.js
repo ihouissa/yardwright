@@ -8,6 +8,7 @@
 //   move:    {id, item, day, by, qty, why, order, lot}    every change of stock. The stock of an item is always the sum of its moves
 import {find as look, memo, ours, tidyCode} from './codes.js';
 import {dateOf} from './plan.js';
+//   buy:     {id, supplier, day, due, by, note, state, lines: [{item, ask, got, no, cost}]}   an order to a supplier; state: open, done, cancelled; due = the working day it comes
 //   count:   {shelf, by, day, lines: {"item|batch": {n, was}}}   a count that is not saved yet; was = what the app had at that moment
 export const STATES = {waiting: 'Waiting', picking: 'Being picked', ready: 'Ready', out: 'On its way', done: 'Delivered', cancelled: 'Cancelled'};
 export const REASONS = ['Counted', 'Broken or spilled', 'Too old', 'Used in the yard'];
@@ -30,7 +31,7 @@ export const queue = state => state.store.orders.filter(isOpen).sort((a, b) => i
 
 // A store that was saved by an older version: what is new is added, what was there stays as it is.
 export function upgrade(store) {
-  for (const i of store.items) i.codes ??= []; store.lots ??= []; store.rules = {soon: 30, ...store.rules}; store.count ??= null; store.counted ??= {};
+  for (const i of store.items) i.codes ??= []; store.lots ??= []; store.rules = {soon: 30, ...store.rules}; store.buys ??= []; store.count ??= null; store.counted ??= {};
   for (const o of store.orders) for (const l of o.lines) l.from ??= l.out || l.got ? [{lot: null, out: l.out, got: l.got, back: l.back}] : [];
   return store;
 }
@@ -161,18 +162,20 @@ export function takeBack(state, id, item, n, by, lot) {
 }
 // Goods from a supplier. A new price counts for things that are picked from now on.
 const okDate = t => /^20\d\d-\d\d-\d\d$/.test(t) && !Number.isNaN(Date.parse(t));
-export function receive(state, id, n, by, cost = null, from = '', {batch = '', use = null} = {}, why = 'Received') {
+export function receive(state, id, n, by, cost = null, from = '', {batch = '', use = null, buy = null} = {}, why = 'Received') {
   return edit(state, s => {
     const item = usable(s, id); good(item, n); if (cost !== null && !(cost >= 0 && cost <= 1e5)) stop('Give a price.');
     batch = batch.trim().slice(0, 40); use ||= null; if (use && !okDate(use)) stop('Give the use-by date.'); if (item.dated && !use) stop(`${item.name} needs a use-by date.`);
     let lot = null;
     if (batch || use) { let b = s.store.lots.find(b => b.item === id && b.use === use && b.batch.toLowerCase() === batch.toLowerCase()); if (!b) s.store.lots.push(b = {id: last(s.store.lots), item: id, batch, use, qty: 0, day: s.today}); lot = b.id; }
-    move(s, id, n, by, from.trim() ? `Received from ${from.trim().slice(0, 60)}` : why, null, lot); if (cost !== null) item.cost = cents(cost);
+    const order = buy ? s.store.buys.find(b => b.id === +buy) : null, line = order?.lines.find(l => l.item === id); if (buy && (order?.state !== 'open' || !line)) stop('This order does not wait for it any more.'); if (order && !from.trim()) from = order.supplier;
+    move(s, id, n, by, from.trim() ? `Received from ${from.trim().slice(0, 60)}` : why, null, lot); if (cost !== null) item.cost = cents(cost); if (from.trim()) item.supplier = from.trim().slice(0, 60);
+    if (order) { s.store.moves.at(-1).buy = order.id; line.got = tidy(line.got + n); if (!order.lines.some(toCome)) order.state = 'done'; }
   });
 }
 // A delivery that was typed wrong goes off the shelf again. Both changes stay in the history.
 export const wasReceived = m => m.qty > 0 && !m.undone && /^Received/.test(m.why);
-export const undo = (state, id, by) => edit(state, s => { const m = s.store.moves.find(m => m.id === +id); if (!m || !wasReceived(m)) stop('This cannot be undone.'); move(s, m.item, -m.qty, by, 'Wrong entry', null, m.lot ?? null); m.undone = true; });
+export const undo = (state, id, by) => edit(state, s => { const m = s.store.moves.find(m => m.id === +id); if (!m || !wasReceived(m)) stop('This cannot be undone.'); move(s, m.item, -m.qty, by, 'Wrong entry', null, m.lot ?? null); m.undone = true; const b = m.buy && s.store.buys.find(b => b.id === m.buy), l = b?.lines.find(l => l.item === m.item); if (l) { l.got = tidy(l.got - m.qty); if (b.state === 'done' && toCome(l)) b.state = 'open'; } });
 // lot: which batch, null = loose. Without it: the whole stock, and only if the app can know where the difference is.
 export function correct(state, id, n, why, by, lot) {
   return edit(state, s => {
@@ -212,6 +215,27 @@ export const saveCount = (state, by) => edit(state, s => {
   const c = s.store.count ?? stop('Nobody counts now.'), list = differences(s); if (!list.length) stop('Count something first.');
   for (const r of list) if (r.diff) move(s, r.item.id, r.diff, by, `Counted, shelf ${c.shelf}`, null, r.lot); s.store.counted[c.shelf] = {day: s.today, by}; s.store.count = null;
 });
+// Orders to suppliers. The app sends nothing. It knows what comes, and when, and tells the crews.
+export const toCome = l => Math.max(0, tidy(l.ask - l.got - l.no));
+export const openBuys = state => state.store.buys.filter(b => b.state === 'open').sort((a, b) => a.due - b.due || a.id - b.id);
+export const comes = (state, id) => { for (const buy of openBuys(state)) { const l = buy.lines.find(l => l.item === id); if (l && toCome(l)) return {buy, n: toCome(l)}; } return null; }; // the first one that comes
+export const onOrder = (state, id) => tidy(openBuys(state).reduce((n, b) => n + b.lines.filter(l => l.item === id).reduce((m, l) => m + toCome(l), 0), 0));
+export const suppliers = state => [...new Set([...state.store.items.map(i => i.supplier), ...state.store.buys.map(b => b.supplier)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+// Whole packs: the biggest pack that is not more than what is needed, as often as needed.
+export const packFor = (item, n) => { const sizes = item.codes.map(c => c.size).filter(Boolean).sort((a, b) => b - a), p = sizes.find(x => x <= n) ?? sizes.at(-1) ?? item.step; return tidy(Math.min(9999, Math.ceil(tidy(n / p)) * p)); };
+// What to order: things that run low, also with what is on order. Enough to come to two times the low limit.
+export const suggest = state => state.store.items.filter(i => !i.off && tidy(free(state, i) + onOrder(state, i.id)) <= i.low).map(i => ({item: i, ask: packFor(i, Math.max(i.step, tidy(i.low * 2 - free(state, i) - onOrder(state, i.id))))}));
+export function buy(state, {supplier, due, note = '', lines}, by) {
+  return edit(state, s => {
+    supplier = supplier?.trim().slice(0, 60); if (!supplier) stop('Who is the supplier?'); if (!Number.isInteger(due) || due < s.today) stop('Give the day it comes, from today.'); if (!lines?.length) stop('Choose something first.');
+    const list = lines.map(l => { const i = usable(s, l.item); good(i, l.ask); return {item: i.id, ask: tidy(l.ask), got: 0, no: 0, cost: i.cost}; }); if (new Set(list.map(l => l.item)).size < list.length) stop('The same thing is in the list two times.');
+    for (const l of list) itemOf(s, l.item).supplier ??= supplier; s.store.buys.push({id: last(s.store.buys), supplier, day: s.today, due, by, note: note.trim().slice(0, 200), state: 'open', lines: list});
+  });
+}
+const openBuy = (s, id) => s.store.buys.find(b => b.id === +id && b.state === 'open') ?? stop('This order is closed.');
+export const setDue = (state, id, due) => edit(state, s => { const b = openBuy(s, id); if (!Number.isInteger(due) || due < s.today) stop('Give a day from today.'); b.due = due; });
+export const closeBuy = (state, id) => edit(state, s => { const b = openBuy(s, id); for (const l of b.lines) l.no = tidy(l.no + toCome(l)); b.state = b.lines.some(l => l.got) ? 'done' : 'cancelled'; });
+export const buyText = (state, b, yard = '') => [`Order ${b.id}${yard ? ` from ${yard}` : ''}`, `To: ${b.supplier}`, `Please deliver on: ${dateOf(b.due).toLocaleDateString('en-NZ', {timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})}`, '', ...b.lines.map(l => { const i = itemOf(state, l.item), n = toCome(l) || l.ask, c = i.codes.filter(c => c.size && Math.abs(n / c.size - Math.round(n / c.size)) < 1e-6).sort((a, b) => b.size - a.size)[0]; return `- ${i.name}: ${amount(i, n)}${c && c.size !== 1 ? ` (${Math.round(n / c.size)} x ${amount(i, c.size)}, code ${c.code})` : c ? ` (code ${c.code})` : ''}`; }), ...(b.note ? ['', b.note] : [])].join('\n');
 // Change what a thing is called and where it is. Its unit is fixed after the first change of stock, because the old numbers would be wrong.
 export const groups = (state, first = []) => [...new Set([...first, ...state.store.items.map(i => i.group)])].filter(Boolean);
 export const unitFixed = (state, id) => state.store.moves.some(m => m.item === id) || state.store.orders.some(o => o.lines.some(l => l.item === id));
@@ -225,7 +249,7 @@ export function change(state, id, {name, group, shelf, unit, words, dated}) {
 // A thing that the yard does not use any more. Its history and its costs stay.
 export function retire(state, id, off = true) {
   return edit(state, s => {
-    const i = itemOf(s, id) ?? stop('The store does not have this.'); if (off) { const o = s.store.orders.find(o => isOpen(o) && o.lines.some(l => l.item === id && (missing(l) || l.out))); if (o) stop(`Request ${o.id} still needs it.`); if (i.stock) stop(`${amount(i, i.stock)} is still on the shelf. Correct the count to 0 first.`); }
+    const i = itemOf(s, id) ?? stop('The store does not have this.'); if (off) { const o = s.store.orders.find(o => isOpen(o) && o.lines.some(l => l.item === id && (missing(l) || l.out))); if (o) stop(`Request ${o.id} still needs it.`); const b = openBuys(s).find(b => b.lines.some(l => l.item === id && toCome(l))); if (b) stop(`It is on order ${b.id} from ${b.supplier}.`); if (i.stock) stop(`${amount(i, i.stock)} is still on the shelf. Correct the count to 0 first.`); }
     i.off = off;
   });
 }

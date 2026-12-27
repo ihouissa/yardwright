@@ -2,6 +2,7 @@
 
 ## Next
 
+- Store: orders to suppliers. Order what runs low in whole packs, receive all or a part, and the crew sees "comes on Thursday".
 - Store: count by shelf. Scan the shelf and the things. The app hides what it expects until the end, then shows the differences before it saves.
 - Store: batches with a use-by date. The first date goes out first, "use soon" is a warning, and what is out of date is stopped until a person says why it is OK. The batch stays on the job.
 - Store: "Goods in" for quick deliveries. Scan, packs, batch, use-by date, shelf, next. A wrong entry has an Undo.

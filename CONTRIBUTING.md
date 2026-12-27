@@ -39,7 +39,7 @@ The tests start their own server. On a computer without a graphics card, the 3D 
 | Place | What |
 |---|---|
 | `app/plan.js`, `app/cost.js`, `app/store.js`, `app/codes.js`, `app/sheet.js` | The rules. No page code, so they can be tested alone |
-| `app/app.js`, `job.js`, `book.js`, `shop.js`, `stock.js`, `map.js` |
+| `app/app.js`, `job.js`, `book.js`, `shop.js`, `stock.js`, `buy.js`, `map.js` |
 | `app/scan.js`, `app/zxing/` | Reads barcodes and makes QR codes. `zxing/` comes from another project: do not change it here | The pages |
 | `app/demo.js`, `demo-costs.js`, `demo-store.js` | The made-up data |
 | `app/index.html`, `viewer.js`, `areas.js`, `live.js`, `copies.js` | The 3D viewer and the area editor |
