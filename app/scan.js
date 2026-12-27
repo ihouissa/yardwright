@@ -4,7 +4,7 @@ import {toast, icon} from './app.js';
 const reads = [], $ = s => document.querySelector(s);
 // Pages say what to do with a code: onScan('#ask', (text, typed) => ...). typed: a person typed it and pressed Enter.
 export const onScan = (where, fn) => reads.push([where, fn]);
-function send(text, typed = false) { text = String(text ?? '').trim(); if (!text) return false; const r = reads.find(([w]) => $(w)); r?.[1](text, typed); return !!r; }
+function send(text, typed = false) { text = String(text ?? '').trim(); if (!text) return false; return reads.find(([w]) => $(w))?.[1](text, typed); } // a page can give back words to show under the camera
 export const scanButton = (more = '') => `<button type="button" class="fam-btn" data-camera${more}>${icon('scan')}Scan</button>`;
 
 /* A scanner that is a keyboard: it types very fast and ends with Enter. A person never types six letters with less than 45 ms between them. */
@@ -45,7 +45,7 @@ function box() {
   return d;
 }
 const say = t => { const p = $('#cameraSay'); if (p) p.textContent = t; };
-function hit(text, typed) { if (!typed) { navigator.vibrate?.(60); beep(); } if (stay && !typed) say(text); else cameraOff(); send(text, false); }
+function hit(text, typed) { if (!typed) { navigator.vibrate?.(60); beep(); } if (stay && !typed) { say(text); const words = send(text); if (typeof words === 'string') say(words); } else { cameraOff(); send(text); } }
 let sound = null; function beep() { try { sound ??= new AudioContext(); const o = sound.createOscillator(), g = sound.createGain(); g.gain.value = .06; o.frequency.value = 1500; o.connect(g).connect(sound.destination); o.start(); o.stop(sound.currentTime + .07); } catch {} }
 function stop() { turn++; stream?.getTracks().forEach(t => t.stop()); stream = null; const v = $('#camera video'); if (v) v.srcObject = null; }
 export function cameraOff() { const d = $('#camera'); if (d?.open) d.close(); else if (stream) stop(); }

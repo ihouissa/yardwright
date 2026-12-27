@@ -23,7 +23,7 @@ const codesOf = (id, n) => (SIZES[id] ?? []).map((size, k) => ({code: ean((n + 1
 const LOTS = {p1: [['EP-2207', 24, '2027-03-05'], ['EP-2311', 40, '2028-02-28']], p2: [['TW-90', 48, '2028-06-30']], p8: [['H-118', 6, '2027-01-31'], ['H-140', 10, '2027-08-31']], f2: [['G-31', 8, '2027-02-26'], ['G-36', 10, '2027-11-30']]};
 const ALL_LOTS = Object.entries(LOTS).flatMap(([item, l]) => l.map(([batch, qty, use]) => ({item, batch, qty, use}))).map((b, i) => ({id: i + 1, ...b}));
 // A store with full shelves and no requests. A demo that was saved before the store existed gets this one.
-export const newStore = today => ({people: structuredClone(PEOPLE), orders: [], rules: {soon: 30}, lots: ALL_LOTS.map(b => ({...b, day: today})),
+export const newStore = today => St.upgrade({people: structuredClone(PEOPLE), orders: [], rules: {soon: 30}, lots: ALL_LOTS.map(b => ({...b, day: today})),
   items: SHELVES.map(([id, name, g, unit, shelf, stock, low, cost, words, crews], n) => ({id, name, group: GROUPS[g], unit, step: ['L', 'kg'].includes(unit) ? .5 : 1, shelf, stock, low, cost, words, crews: [...crews], codes: codesOf(id, n), ...(LOTS[id] ? {dated: true} : {})})),
   moves: SHELVES.flatMap(x => LOTS[x[0]] ? ALL_LOTS.filter(b => b.item === x[0]).map(b => [x[0], b.qty, b.id]) : [[x[0], x[5]]]).map(([item, qty, lot], i) => ({id: i + 1, item, day: today, by: KEEPER, qty, why: 'Counted at the start', order: null, ...(lot ? {lot} : {})}))});
 
