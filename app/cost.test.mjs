@@ -63,6 +63,13 @@ assert.deepEqual(sent.bills.map(b => [b.id, b.tax, b.taxName, b.terms]), [1041, 
 Object.assign(sent.money, {tax: 10, taxName: 'VAT', terms: 30}); assert.deepEqual(seen(C.keepTerms(sent)), first, 'a made bill stays');
 const next = C.newBill(sent, {boat: 'B45', items: [{row: 'x', name: 'X', amount: 100}]}); assert.deepEqual([next.id, next.state, C.billTotals(next).total, next.taxName, C.dueDay(next)], [1045, 'sent', 110, 'VAT', sent.today + 30], 'a new bill has the new rules');
 const older = structuredClone(s); for (const b of older.bills) { delete b.tax; delete b.taxName; delete b.terms; } C.keepTerms(older); Object.assign(older.money, {tax: 0, terms: 1}); assert.deepEqual(seen(C.keepTerms(older)), first, 'an older bill is kept too');
+// "Finished" on the crew page can go back on the same day, with the same progress and the same tasks.
+const u = structuredClone(s), st = u.boats.flatMap(b => b.stages).find(x => x.done > 0 && x.done < 1 && x.tasks.length > 2), office = st.tasks.map((_, i) => i === 1 ? 1 : 0);
+st.tasks.forEach((x, i) => { x.done = office[i]; }); C.gather(st); st.left = 7; const asWas = structuredClone(st);
+C.finish(st, u.today); assert.ok(st.done === 1 && st.tasks.every(x => x.done === 1) && C.finishedOn(st, u.today) && !C.finishedOn(st, u.today + 1)); assert.equal(C.fixedBy(u, st), null);
+C.reopen(st); assert.deepEqual(st, asWas, 'tasks that the office ticked out of order come back too');
+C.finish(st, u.today); st.signed = {who: 'Ana', day: u.today}; assert.equal(C.fixedBy(u, st), 'Ana signed it.'); u.bills.push({id: 1, items: [{row: st.id, amount: 1}]}); assert.equal(C.fixedBy(u, st), 'It is on a bill.');
+C.gather(st); assert.equal(C.finishedOn(st, u.today), false, 'after a change in the office the crew cannot go back to old progress');
 assert.equal(C.csv([['=1+1', 'a"b', 2.345, '-x']]), `'=1+1,"a""b",2.35,'-x`);
 console.log('all pass');
 if (process.argv[2]) { for (const b of s.boats) { const j = C.job(s, b); console.log(b.name.padEnd(16), b.pay, ...['price', 'planned', 'spent', 'waiting', 'final', 'ready', 'billed'].map(k => String(Math.round(j[k])).padStart(8)), (j.margin * 100).toFixed(0) + '%'); } for (const a of C.alerts(s)) console.log(Math.round(a.amount), a.title, '|', a.text); console.log(JSON.stringify(s).length); }
