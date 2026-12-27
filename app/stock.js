@@ -2,14 +2,14 @@
 import * as St from './store.js';
 import {find as look, labelOf} from './codes.js';
 import {GROUPS} from './demo-store.js';
-import {S, draw, toast, esc, icon, money, plural, day} from './app.js';
+import {S, keep, draw, toast, esc, icon, money, plural, day} from './app.js';
 import {options, cents, step, keeper, focus, date, lotSay} from './shop.js';
 import * as Sh from './sheet.js';
-import {scanButton, onScan, qr} from './scan.js';
+import {scanButton, onScan, cameraOff, qr} from './scan.js';
 import * as P from './plan.js';
 const $ = s => document.querySelector(s), main = $('#main'), item = id => St.itemOf(S, id), num = n => n.toLocaleString('en-NZ', {maximumFractionDigits: 3}), link = (i, t = i.name) => `<a href="#/store/thing/${i.id}">${esc(t)}</a>`;
 export const UNITS = [['piece', 'Pieces'], ['L', 'Litres'], ['kg', 'Kilos'], ['metre', 'Metres'], ['roll', 'Rolls'], ['box', 'Boxes'], ['pack', 'Packs'], ['pair', 'Pairs'], ['cartridge', 'Cartridges']];
-export const TABS = [['', 'Requests'], ['stock', 'Stock'], ['in', 'Goods in'], ['labels', 'Labels'], ['history', 'History']];
+export const TABS = [['', 'Requests'], ['stock', 'Stock'], ['in', 'Goods in'], ['count', 'Count'], ['labels', 'Labels'], ['history', 'History']];
 const field = (label, name, more = '', wide = '') => `<label class="fam-field${wide}">${label}<input class="fam-input" name="${name}" autocomplete="off" ${more}></label>`, number = (label, name, value = '', more = '') => field(label, name, `type="number" inputmode="decimal" min="0" max="9999" step="any" value="${value}" ${more}`);
 const back = () => `<a class="parent" href="#/store/stock">${icon('back')}Stock</a>`;
 
@@ -89,6 +89,33 @@ function dates() {
   return `${back()}<h2 class="name">Use-by dates</h2>${old.length ? `<h2>Out of date</h2>${old.map(check).join('')}` : ''}<h2>Use in the next ${S.store.rules.soon} days</h2>${soon.length ? `<table class="fam-table table codes"><tbody>${soon.map(row).join('')}</tbody></table>` : '<p>Nothing.</p>'}<p class="fam-soft fam-small how">You can change the number of days in the <a href="#/rules">Yard rules</a>.</p>`;
 }
 
+/* Count by shelf: scan the shelf, then the things. What the app expects stays hidden until the end */
+let review = false;
+function counting() {
+  const c = S.store.count, rows = St.countRows(S), open = rows.filter(r => r.n === undefined), name = r => `${esc(r.item.name)}${r.lot ? `<small>${lotSay(St.lotOf(S, r.lot))}</small>` : rows.some(x => x.item === r.item && x.lot) ? '<small>No batch</small>' : ''}`;
+  if (!c) { review = false; const list = St.shelves(S); return `<div class="tools2"><div class="scan"><label class="fam-field">Scan a shelf label, or type the shelf<input class="fam-input" type="search" data-scan autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"></label>${scanButton()}</div><button class="fam-btn atend" data-stock="shelflabels">${icon('print')}Print shelf labels</button></div>
+    <table class="fam-table table codes"><thead><tr><th>Shelf</th><th class="num">Things</th><th>Last counted</th><th></th></tr></thead><tbody>${list.map(s => { const l = S.store.counted[s]; return `<tr><td>${esc(s)}</td><td class="num">${used().filter(i => i.shelf === s).length}</td><td>${l ? `${day(l.day)}<small>${esc(l.by)}</small>` : 'Not yet'}</td><td class="num"><button class="fam-btn" data-stock="count" data-id="${esc(s)}" aria-label="Count shelf ${esc(s)}">Count</button></td></tr>`; }).join('')}</tbody></table>`; }
+  if (review) {
+    const list = St.differences(S), off = list.filter(r => r.diff), worth = off.reduce((n, r) => n + r.diff * r.item.cost, 0);
+    return `<h2 class="name">Shelf ${esc(c.shelf)}: check before you save</h2><p>${off.length ? `${plural(off.length, 'difference')}, worth ${worth < 0 ? '−' : '+'}${cents(Math.abs(worth))}.` : 'Everything is as expected.'}${open.length ? ` ${open.length} not counted: ${open.length === 1 ? 'it stays' : 'they stay'} as ${open.length === 1 ? 'it is' : 'they are'}.` : ''}</p>
+      <div class="fam-scroll"><table class="fam-table table check2"><thead><tr><th>Thing</th><th class="num">Expected</th><th class="num">Counted</th><th class="num">Difference</th></tr></thead><tbody>${[...list].sort((a, b) => !!b.diff - !!a.diff).map(r => `<tr><td>${name(r)}${r.diff ? `<button class="link" data-stock="recount" data-id="${r.key}" aria-label="Count ${esc(r.item.name)} again">Count again</button>` : ''}</td><td class="num">${St.amount(r.item, r.was)}</td><td class="num">${St.amount(r.item, r.n)}</td><td class="num">${r.diff ? `<b class="bad">${r.diff > 0 ? '+' : '−'}${St.amount(r.item, Math.abs(r.diff))}</b>` : `<span class="fam-state" data-tone="done">${icon('check')}Same</span>`}</td></tr>`).join('')}</tbody></table></div>
+      <div class="row"><button class="fam-btn" data-kind="main" data-stock="savecount">Save the count</button><button class="fam-btn" data-stock="more">Count more</button></div>`;
+  }
+  return `<h2 class="name">Shelf ${esc(c.shelf)}</h2><p id="howmany">${rows.length - open.length} of ${rows.length} counted. Each scan adds one pack. You can also type the number.</p><div class="scan countscan"><label class="fam-field">Scan a thing<input class="fam-input" type="search" data-scan autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></label>${scanButton('="many"')}</div>
+    <form data-stockform="review"><ul class="fam-list counts">${rows.map(r => `<li><label><span>${name(r)}</span><input class="fam-input" type="number" inputmode="decimal" min="0" max="9999" step="${r.item.step}" value="${r.n ?? ''}" data-count="${r.key}" aria-label="Counted: ${esc(r.item.name)}${r.lot ? ', ' + lotSay(St.lotOf(S, r.lot)) : ''}"><small>${esc(St.amount(r.item, 2).slice(2))}</small></label></li>`).join('') || '<li>Nothing belongs on this shelf.</li>'}</ul><div class="row"><button class="fam-btn" data-kind="main">Show the differences</button><button type="button" class="fam-btn" data-kind="quiet" data-stock="stopcount">Stop without saving</button></div></form>`;
+}
+// A code while somebody counts. Gives back the words for under the camera.
+function counted(text, typed) {
+  const r = look(S, text), c = S.store.count, say = t => { toast(t); return t; };
+  if (!c) { const s = r.kind === 'shelf' ? r.shelf : St.shelves(S).find(x => x.toLowerCase() === text.toLowerCase()); if (!s) return say(r.kind === 'thing' ? `Scan the shelf first. ${r.item.name} is on shelf ${r.item.shelf || 'not set'}.` : 'There is no such shelf.'); step(x => St.startCount(x, s, keeper())); return say(`Shelf ${s}`); }
+  if (r.kind === 'shelf') return say(r.shelf === c.shelf ? `You count shelf ${c.shelf} now.` : `Finish shelf ${c.shelf} first.`);
+  let i = r.kind === 'thing' ? r.item : null; if (!i && typed) { const hits = St.search(used().filter(x => x.shelf === c.shelf), text); if (hits.length === 1) i = hits[0]; } if (!i) return say('The store does not know this.');
+  const rows = St.countRows(S).filter(x => x.item.id === i.id); if (!rows.length) return say(`${i.name} belongs on shelf ${i.shelf || 'not set'}, not here.`);
+  const row = rows.length === 1 ? rows[0] : rows.find(x => r.batch && x.lot && St.lotOf(S, x.lot).batch.toLowerCase() === r.batch.toLowerCase()), at = k => $(`[data-count="${CSS.escape(k)}"]`);
+  if (!row || !r.size) { cameraOff(); setTimeout(() => { const f = at((row ?? rows[0]).key); f?.focus(); f?.select(); }, 60); return say(row ? `Type how much ${i.name} there is.` : `${i.name}: type how much there is of each batch.`); }
+  if (!step(x => St.setCount(x, row.key, r.size, true))) return ''; return say(`${i.name}: ${St.amount(i, S.store.count.lines[row.key].n)}`);
+}
+
 /* A code that nobody knows, or a new thing without a code */
 let near = '';
 function fresh(code) {
@@ -118,10 +145,11 @@ function history() {
   const list = S.store.moves.filter(m => !which || m.item === which).toReversed();
   return `<div class="tools2"><label class="fam-field">Thing<select class="fam-input" data-stockch="which">${options([['', 'Everything'], ...S.store.items.map(i => [i.id, i.name])], which)}</select></label></div><div class="fam-scroll"><table class="fam-table table moves"><thead><tr><th>Day</th><th>Thing</th><th class="num">Change</th><th>Why</th><th class="hide">Who</th></tr></thead><tbody>${list.slice(0, shown).map(m => moveRow(m)).join('')}</tbody></table></div>${list.length > shown ? '<div class="row"><button class="fam-btn" data-stock="older">Show older ones</button></div>' : ''}`;
 }
-export const stockPages = {stock: {tab: 'stock', html: stock}, thing: {tab: 'stock', html: thing}, new: {tab: 'stock', html: fresh}, in: {tab: 'in', html: goodsIn, then: sum}, import: {tab: 'stock', html: lists}, dates: {tab: 'stock', html: dates}, labels: {tab: 'labels', html: labels, then: drawCodes}, history: {tab: 'history', html: history}};
+export const stockPages = {stock: {tab: 'stock', html: stock}, thing: {tab: 'stock', html: thing}, new: {tab: 'stock', html: fresh}, in: {tab: 'in', html: goodsIn, then: sum}, import: {tab: 'stock', html: lists}, dates: {tab: 'stock', html: dates}, count: {tab: 'count', html: counting}, labels: {tab: 'labels', html: labels, then: drawCodes}, history: {tab: 'history', html: history}};
 
 /* What a code does on these pages */
 onScan('.shop', (text, typed) => {
+  if (/^#\/store\/count\b/.test(location.hash)) return counted(text, typed);
   const r = look(S, text), form = $('.codeform'), fill = $('[data-stockform=new] [name=code][data-scan]');
   if (form && r.kind === 'unknown' && !r.own) { form.code.value = r.code; form.size.focus(); return; }
   if (fill && r.kind === 'unknown' && !r.own) { fill.value = r.code; toast('The code is filled in.'); return; }
@@ -145,13 +173,16 @@ onScan('.shop', (text, typed) => {
 main.addEventListener('click', e => {
   const t = e.target.closest('[data-stock]'); if (!t) return; const {id, stock: what, code} = t.dataset;
   ({noshelf: () => { shelf = ''; refresh(); focus('[data-scan]'); }, log: () => { which = id; location.hash = '#/store/history'; }, older: () => { shown += 60; draw(); }, print: () => print(), undo: () => step(s => St.undo(s, id, keeper()), 'It is off the shelf again.'), off: () => step(s => St.retire(s, id), 'It is not in the lists any more. Its history stays.'), again: () => step(s => St.retire(s, id, false), 'It is in the lists again.'),
-    bin: () => step(s => St.correct(s, St.lotOf(s, id).item, 0, 'Too old', keeper(), +id), 'It is off the shelf. The history says "Too old".'),
+    count: () => step(s => St.startCount(s, id, keeper())), stopcount: () => step(s => St.stopCount(s), 'Nothing is changed.'), more: () => { review = false; draw(); }, recount: () => { review = false; step(s => St.setCount(s, id, null)); focus(`[data-count="${CSS.escape(id)}"]`); }, savecount: () => { if (step(s => St.saveCount(s, keeper()), 'The count is saved.')) { review = false; draw(); } },
+    shelflabels: () => { pick = 'shelves'; location.hash = '#/store/labels'; }, bin: () => step(s => St.correct(s, St.lotOf(s, id).item, 0, 'Too old', keeper(), +id), 'It is off the shelf. The history says "Too old".'),
     nosheet: () => { sheet = null; draw(); }, example: () => { const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(new Blob([Sh.EXAMPLE], {type: 'text/csv'})), download: 'store-list.csv'}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); },
     bring: () => { const list = Sh.check(S, sheet.rows, sheet.cols), n = list.filter(r => ['new', 'code', 'more'].includes(r.say)).length; if (step(s => Sh.bring(s, list, keeper()), `${plural(n, 'row')} added.`)) { sheet = null; location.hash = '#/store/stock'; } }, nocode: () => step(s => St.dropCode(s, id, code), 'The code is removed.')})[what]?.();
 });
 main.addEventListener('input', e => { const d = e.target.dataset; if (e.target.closest('.goods')) sum(); if (d.stockin === 'find') { find = e.target.value; refresh(); } if (d.stockin === 'near') { near = e.target.value; $('#nearList').innerHTML = `<legend class="fam-hide">Which one?</legend>${nearby()}`; } });
+main.addEventListener('keydown', e => { const t = e.target; if (e.key !== 'Enter' || !t.dataset?.count) return; e.preventDefault(); const all = [...document.querySelectorAll('[data-count]')], next = all[all.indexOf(t) + 1]; if (next) { next.focus(); next.select(); } else t.form.querySelector('[data-kind=main]').focus(); }); // Enter goes to the next thing
 main.addEventListener('change', e => {
   const t = e.target, k = t.dataset.stockch;
+  if (t.dataset.count) { try { keep(St.setCount(S, t.dataset.count, t.value === '' ? null : +t.value)); const rows = St.countRows(S), n = rows.filter(r => r.n !== undefined).length; $('#howmany').textContent = `${n} of ${rows.length} counted.`; } catch (x) { toast(x.message); t.value = S.store.count.lines[t.dataset.count]?.n ?? ''; } return; }
   if (k === 'file' && t.files[0]) fileText(t.files[0]).then(openSheet, () => toast('This file cannot be read.')); if (k === 'col') { sheet.cols[t.dataset.k] = t.value === '' ? null : +t.value; draw(); } if (k === 'gone') { gone = t.checked; refresh(); } if (k === 'lot') t.form.n.value = t.selectedOptions[0].dataset.n;
   if (k === 'low') { onlyLow = t.checked; refresh(); } if (k === 'which') { which = t.value; shown = 60; draw(); } if (k === 'pick') { pick = t.value; draw(); } if (k === 'copies') { copies = Math.min(50, Math.max(1, Math.round(+t.value) || 1)); draw(); }
 });
@@ -164,6 +195,7 @@ main.addEventListener('submit', e => {
       const n = Math.round(+v.packs * +v.size * 1000) / 1000, sh = v.shelf.trim().toUpperCase();
       if (step(s => { s = St.receive(s, id, n, keeper(), +v.cost, v.from, {batch: v.batch, use: v.use}); return sh && sh !== it.shelf ? St.setShelf(s, id, sh) : s; }, `${it.name}: ${St.amount(it, n)} more on the shelf.${v.use && v.use < St.todayOf(S) ? ' It is out of date, so nobody can take it.' : ''}`)) { coming = {from: v.from}; location.hash = '#/store/in'; setTimeout(() => focus('[data-scan]'), 60); }
     },
+    review: () => { if (!Object.keys(S.store.count.lines).length) return toast('Count something first.'); review = true; draw(); scrollTo(0, 0); },
     ok: () => step(s => St.okLot(s, id, v.until, v.why, keeper()), 'It can be used again.'),
     paste: () => openSheet(v.text),
     change: () => step(s => St.change(s, id, {...v, dated: 'dated' in v}), 'Saved.'),

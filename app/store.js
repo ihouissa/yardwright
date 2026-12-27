@@ -8,6 +8,7 @@
 //   move:    {id, item, day, by, qty, why, order, lot}    every change of stock. The stock of an item is always the sum of its moves
 import {find as look, memo, ours, tidyCode} from './codes.js';
 import {dateOf} from './plan.js';
+//   count:   {shelf, by, day, lines: {"item|batch": {n, was}}}   a count that is not saved yet; was = what the app had at that moment
 export const STATES = {waiting: 'Waiting', picking: 'Being picked', ready: 'Ready', out: 'On its way', done: 'Delivered', cancelled: 'Cancelled'};
 export const REASONS = ['Counted', 'Broken or spilled', 'Too old', 'Used in the yard'];
 const LATIN = {'ä': 'a', 'ö': 'o', 'ü': 'u'}, tidy = n => Math.round(n * 1000) / 1000, cents = n => Math.round(n * 100) / 100, stop = why => { throw new Error(why); };
@@ -29,7 +30,7 @@ export const queue = state => state.store.orders.filter(isOpen).sort((a, b) => i
 
 // A store that was saved by an older version: what is new is added, what was there stays as it is.
 export function upgrade(store) {
-  for (const i of store.items) i.codes ??= []; store.lots ??= []; store.rules = {soon: 30, ...store.rules};
+  for (const i of store.items) i.codes ??= []; store.lots ??= []; store.rules = {soon: 30, ...store.rules}; store.count ??= null; store.counted ??= {};
   for (const o of store.orders) for (const l of o.lines) l.from ??= l.out || l.got ? [{lot: null, out: l.out, got: l.got, back: l.back}] : [];
   return store;
 }
@@ -187,6 +188,30 @@ export const okLot = (state, id, until, why, by) => edit(state, s => {
 });
 // Which jobs got a batch: [{order, qty}]
 export const wentTo = (state, id) => state.store.orders.flatMap(o => o.lines.flatMap(l => l.from.filter(f => f.lot === id && f.got > f.back).map(f => ({order: o, qty: tidy(f.got - f.back)}))));
+// Count a shelf. The person does not see what the app expects until the end. Nothing changes before saveCount.
+const spot = (item, lot) => `${item}|${lot ?? ''}`, atSpot = key => { const [item, lot] = key.split('|'); return {item, lot: lot ? +lot : null}; };
+const has = (state, key) => { const {item, lot} = atSpot(key); return lot ? lotOf(state, lot)?.qty ?? 0 : loose(state, itemOf(state, item)); };
+export function startCount(state, shelf, by) {
+  return edit(state, s => { if (s.store.count) stop(`Shelf ${s.store.count.shelf} is being counted. Save it or stop it first.`); const real = shelves(s).find(x => x.toLowerCase() === String(shelf).trim().toLowerCase()) ?? stop('There is no such shelf.'); s.store.count = {shelf: real, by, day: s.today, lines: {}}; });
+}
+export const stopCount = state => edit(state, s => { s.store.count = null; });
+// Everything that belongs on the shelf, one row for each batch: [{key, item, lot, n}]. n is undefined if nobody counted it yet.
+export function countRows(state) {
+  const c = state.store.count; if (!c) return [];
+  return state.store.items.filter(i => !i.off && i.shelf === c.shelf || Object.keys(c.lines).some(k => atSpot(k).item === i.id)).flatMap(i => { const lots = lotsOf(state, i.id).map(b => b.id), l = loose(state, i) > 0 || !lots.length || spot(i.id, null) in c.lines ? [...lots, null] : lots; return l.map(lot => ({key: spot(i.id, lot), item: i, lot, n: c.lines[spot(i.id, lot)]?.n})); });
+}
+export function setCount(state, key, n, more = false) {
+  return edit(state, s => {
+    const c = s.store.count ?? stop('Nobody counts now.'), item = itemOf(s, atSpot(key).item) ?? stop('The store does not have this.'); if (n === null) { delete c.lines[key]; return; }
+    if (more) n = tidy((c.lines[key]?.n ?? 0) + n); if (n !== 0) good(item, n); c.lines[key] = {n, was: more && c.lines[key] ? c.lines[key].was : has(s, key)};
+  });
+}
+export const differences = state => countRows(state).filter(r => r.n !== undefined).map(r => { const was = state.store.count.lines[r.key].was; return {...r, was, diff: tidy(r.n - was)}; });
+// What went off the shelf after somebody counted it still counts: only the difference is corrected.
+export const saveCount = (state, by) => edit(state, s => {
+  const c = s.store.count ?? stop('Nobody counts now.'), list = differences(s); if (!list.length) stop('Count something first.');
+  for (const r of list) if (r.diff) move(s, r.item.id, r.diff, by, `Counted, shelf ${c.shelf}`, null, r.lot); s.store.counted[c.shelf] = {day: s.today, by}; s.store.count = null;
+});
 // Change what a thing is called and where it is. Its unit is fixed after the first change of stock, because the old numbers would be wrong.
 export const groups = (state, first = []) => [...new Set([...first, ...state.store.items.map(i => i.group)])].filter(Boolean);
 export const unitFixed = (state, id) => state.store.moves.some(m => m.item === id) || state.store.orders.some(o => o.lines.some(l => l.item === id));

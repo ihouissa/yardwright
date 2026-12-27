@@ -205,13 +205,13 @@ function owner(id) {
 export const label = b => { const w = warnFor(b.id).some(x => x.day <= S.today + 1); return w ? 'stop' : ''; };
 export function draw() {
   const [page = 'plan', id, tab, more] = location.hash.replace(/^#\//, '').split('/').map(decodeURIComponent), here = page || 'plan', alone = here === 'crew' || here === 'runner' || here === 'owner' || here === 'bill' || here === 'book' && id !== 'office';
-  if (here !== 'crew') found = null; cameraOff();
+  if (here !== 'crew') found = null;
   document.body.classList.toggle('alone', alone); $('#shell').toggleAttribute('data-rail', here === 'map'); main.toggleAttribute('data-full', here === 'plan');
   $$('#side a.fam-nav').forEach(a => { const p = a.hash.split('/')[1]; if (p === here || p === 'boats' && here === 'boat' || p === 'bookings' && here === 'book') a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('#mapPage').hidden = here !== 'map'; main.hidden = here === 'map'; $('#tip').hidden = true;
   if (here === 'map') { main.innerHTML = ''; import('./map.js').then(m => m.openMap(id)); }
   else ({plan, boats: jobs, bill: () => billPage(id), today, bookings, rules: rulesPage, book: () => bookPage(id), boat: () => jobPage(id, tab), crew: () => tab === 'store' && S.crews.some(c => c.id === id) ? askPage(id, more) : crewPage(id), store: () => storePage(id, tab), runner: runnerPage, owner: () => owner(id)}[here] ?? plan)();
-  const key = here + (id ?? '') + (here === 'crew' || here === 'store' ? tab ?? '' : ''); if (place !== null && place !== key) scrollTo(0, 0); place = key;
+  const key = here + (id ?? '') + (here === 'crew' || here === 'store' ? tab ?? '' : ''); if (place !== null && place !== key) { scrollTo(0, 0); cameraOff(); } place = key;
   document.title = ({plan: 'Yard plan', boats: 'Jobs', bill: 'Bill', today: 'Today', map: 'Map', bookings: 'Bookings', book: 'Book a lift', rules: 'Yard rules', boat: boat(id)?.name, crew: tab === 'store' ? 'Ask the store' : 'My jobs', store: 'Store', runner: 'Deliveries', owner: 'Extra work'}[here] ?? 'Yard plan') + ' · Yardwright';
 }
 addEventListener('hashchange', () => { if (!location.hash.startsWith('#/plan')) { ask = null; from.boat = null; chosen = null; } draw(); });

@@ -44,6 +44,16 @@ A wrong entry has an **Undo**. Both changes stay in the history.
 
 On the page of a thing you can change its name, group, shelf and other words for it, or say that the yard does not use it any more. Its history and costs stay.
 
+## Count a shelf
+
+![The differences before the count is saved](pictures/count.webp)
+
+1. On the page **Count**, scan the label of the shelf, or click **Count**.
+2. Scan the things: each scan adds one pack. Or type the number. The app does not show what it expects, so that you really count.
+3. Click **Show the differences**. You can count a thing again. Nothing is saved until you click **Save the count**.
+
+Each difference goes in the history with the shelf and your name. What you did not count stays as it is. A count stays in the browser until you save it or stop it. If somebody takes a thing from the shelf while you count, it is not lost twice.
+
 ## Batches and use-by dates
 
 ![Use-by dates: one batch is out of date, two must be used soon](pictures/dates.webp)
