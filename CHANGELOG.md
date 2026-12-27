@@ -1,5 +1,9 @@
 # Changes
 
+## Next
+
+- Paid by the hour: hours and invoices that come after a bill now go on the next bill, and so does a cost without a stage. Before, they could never be billed.
+
 ## 0.1.0
 
 The first public version.

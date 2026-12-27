@@ -22,7 +22,7 @@ Each boat has one job with six pages.
 - **Fixed price:** the price stays the same, except for agreed extra work. **By the hour:** the price follows the hours and the materials.
 - The profit is before the general costs of the yard, such as rent.
 
-A stage can go on a bill once, when it is done.
+A stage can go on a bill when it is done. A fixed price goes on one bill. When the owner pays by the hour, hours and invoices that come after a bill go on the next one, under "Added after the last bill".
 
 ## Extra work
 
