@@ -23,7 +23,7 @@ class Handler(SimpleHTTPRequestHandler):
     def send_head(self):
         # Models and scripts become 3 to 4 times smaller. The small copy is made once for each version of a file.
         path = self.translate_path(self.path)
-        if not path.endswith(('.glb', '.js', '.json', '.html')) or 'gzip' not in self.headers.get('Accept-Encoding', '') or not os.path.isfile(path):
+        if not path.endswith(('.glb', '.wasm', '.js', '.json', '.html')) or 'gzip' not in self.headers.get('Accept-Encoding', '') or not os.path.isfile(path):
             return super().send_head()
         when = os.stat(path).st_mtime
         stamp = formatdate(int(when), usegmt=True)

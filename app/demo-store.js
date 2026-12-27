@@ -15,9 +15,13 @@ const SHELVES = [
   ['g1', 'Nitrile gloves', 5, 'box', 'E1', 26, 10, 19, 'hand protection', ALL], ['g2', 'Dust mask', 5, 'box', 'E1', 14, 6, 31, 'face breathing', PS], ['g3', 'Paint mask filters', 5, 'pair', 'E1', 11, 8, 24, 'respirator cartridge breathing', P], ['g4', 'Coverall, white', 5, 'piece', 'E2', 40, 15, 13.5, 'overall suit', PS],
   ['e1', 'Marine grease', 6, 'cartridge', 'F1', 20, 6, 14, 'lubricant shaft', ['eng']], ['e2', 'Hull anode, 1 kg', 6, 'piece', 'F2', 16, 6, 28, 'zinc corrosion', ['eng', 'ship']], ['e3', 'Stainless screws, mixed', 6, 'box', 'F3', 12, 4, 36, 'bolts fixings', ['ship', 'eng', 'elec']], ['e4', 'Cable ties', 6, 'pack', 'F3', 18, 6, 11, 'zip', ['elec', 'eng']], ['e5', 'Fuel hose, 10 mm', 6, 'metre', 'F4', 35, 10, 12, 'pipe diesel', ['eng']],
 ];
+// Barcodes for the demo. Codes that begin with 2 are for use inside a shop or yard, so they are never on a real product.
+const SIZES = {p1: [5, 20], p2: [4, 16], p3: [4], p4: [5, 20], p5: [5], p6: [5], p7: [5], p8: [1], f1: [3, 10], f2: [1], f3: [1], s1: [50, 1], s2: [50, 1], s3: [50, 1], m1: [1, 36], m2: [1, 24], m3: [1], t1: [1, 10], t2: [1], t3: [50], g1: [1, 10], g2: [1], g3: [1], g4: [1, 25], e1: [1, 12], e5: [25]};
+const ean = n => { const d = '20' + String(n).padStart(10, '0'), sum = [...d].reduce((t, c, i) => t + c * (i % 2 ? 3 : 1), 0); return d + (10 - sum % 10) % 10; };
+const codesOf = (id, n) => (SIZES[id] ?? []).map((size, k) => ({code: ean((n + 1) * 10 + k), size, note: ''}));
 // A store with full shelves and no requests. A demo that was saved before the store existed gets this one.
 export const newStore = today => ({people: structuredClone(PEOPLE), orders: [],
-  items: SHELVES.map(([id, name, g, unit, shelf, stock, low, cost, words, crews]) => ({id, name, group: GROUPS[g], unit, step: ['L', 'kg'].includes(unit) ? .5 : 1, shelf, stock, low, cost, words, crews: [...crews]})),
+  items: SHELVES.map(([id, name, g, unit, shelf, stock, low, cost, words, crews], n) => ({id, name, group: GROUPS[g], unit, step: ['L', 'kg'].includes(unit) ? .5 : 1, shelf, stock, low, cost, words, crews: [...crews], codes: codesOf(id, n)})),
   moves: SHELVES.map((x, i) => ({id: i + 1, item: x[0], day: today, by: KEEPER, qty: x[5], why: 'Counted at the start', order: null}))});
 
 export function addStore(state) {

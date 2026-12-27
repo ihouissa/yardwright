@@ -3,6 +3,7 @@
 | What | Where | Licence |
 |---|---|---|
 | [three.js](https://threejs.org), with OrbitControls, GLTFLoader, BufferGeometryUtils and SkeletonUtils | `app/three.*.js` and the files with those names | MIT, `app/three-LICENSE.txt` |
+| [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.9, reads barcodes and makes QR codes. It holds [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) and [zint](https://sourceforge.net/projects/zint/) | `app/zxing/` | MIT, Apache 2.0 for zxing-cpp and BSD 3-Clause for zint: see the `LICENSE` files in that folder |
 | [Inter](https://rsms.me/inter/) | `app/family/inter-*.woff2` | SIL Open Font License 1.1, `app/family/inter-OFL.txt` |
 | [IBM Plex Sans Arabic](https://github.com/IBM/plex) | `app/family/ibm-plex-*.woff2` | SIL Open Font License 1.1, `app/family/ibm-plex-sans-arabic-OFL.txt` |
 | [Lucide](https://lucide.dev) icons | inside `app/app.html` and `app/index.html` | ISC, and MIT for the icons from Feather, `app/family/lucide-LICENSE.txt` |

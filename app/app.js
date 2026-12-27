@@ -6,17 +6,19 @@ import {jobs, jobPage, billPage} from './job.js';
 import {bookings, bookPage, rulesPage} from './book.js';
 import {askPage, askedNow, storePage, runnerPage, storeToday} from './shop.js';
 import {newStore} from './demo-store.js';
+import {upgrade} from './store.js';
+import {cameraOff} from './scan.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], main = $('#main'), KEY = 'yardwright-demo-1';
 export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 export const icon = n => `<svg class="fam-icon i" aria-hidden="true"><use href="#i-${n}"/></svg>`, logo = '<span class="fam-logo"><img class="on-light" src="brand/wordmark.svg" alt="Yardwright"><img class="on-dark" src="brand/wordmark-dark.svg" alt="Yardwright"></span>', money = n => '$' + Math.round(n).toLocaleString('en-NZ'), plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 export const len = n => S.rules.unit === 'ft' ? `${Math.round(n * 3.2808)} ft` : `${+n.toFixed(1)} m`;
 export const pic = b => b.booked ? 'boats/new.svg' : `boats/${b.id}.webp`, day = d => P.say(d), weekday = d => P.say(d, {weekday: 'long', day: 'numeric', month: 'long'});
 
-function read() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 3) { s.store ??= newStore(s.today); return s; } // saved before there was a store
+function read() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 3) { s.store ??= newStore(s.today); upgrade(s.store); return s; } // saved before there was a store
   if (s?.v === 1 || s?.v === 2) { // an older demo: keep what the visitor changed and add what is new
     const d = demo(), n = {...d, ...s, v: 3, crews: d.crews, lifts: s.v === 1 ? d.lifts : s.lifts.map(l => ({fee: d.lifts.find(x => x.id === l.id)?.fee ?? 0, ...l}))};
     for (const b of n.boats) { const o = P.boatOf(d, b.id); b.pay ??= o?.pay ?? 'fixed'; b.notes ??= o?.notes ?? []; for (const x of b.stages) { const y = o?.stages.find(q => q.id === x.id); x.budget ??= y?.budget; if (x.done === 1 && x.check) x.signed ??= {who: b.manager, day: P.endOf(x) - 1}; } }
-    if (!s.store) { n.store = newStore(n.today); n.costs = n.costs.filter(c => !c.store); }
+    if (!s.store) { n.store = newStore(n.today); n.costs = n.costs.filter(c => !c.store); } upgrade(n.store);
     return C.fill(n);
   } } catch {} return demo(); }
 export let S = read();
@@ -203,13 +205,13 @@ function owner(id) {
 export const label = b => { const w = warnFor(b.id).some(x => x.day <= S.today + 1); return w ? 'stop' : ''; };
 export function draw() {
   const [page = 'plan', id, tab, more] = location.hash.replace(/^#\//, '').split('/').map(decodeURIComponent), here = page || 'plan', alone = here === 'crew' || here === 'runner' || here === 'owner' || here === 'bill' || here === 'book' && id !== 'office';
-  if (here !== 'crew') found = null;
+  if (here !== 'crew') found = null; cameraOff();
   document.body.classList.toggle('alone', alone); $('#shell').toggleAttribute('data-rail', here === 'map'); main.toggleAttribute('data-full', here === 'plan');
   $$('#side a.fam-nav').forEach(a => { const p = a.hash.split('/')[1]; if (p === here || p === 'boats' && here === 'boat' || p === 'bookings' && here === 'book') a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('#mapPage').hidden = here !== 'map'; main.hidden = here === 'map'; $('#tip').hidden = true;
   if (here === 'map') { main.innerHTML = ''; import('./map.js').then(m => m.openMap(id)); }
-  else ({plan, boats: jobs, bill: () => billPage(id), today, bookings, rules: rulesPage, book: () => bookPage(id), boat: () => jobPage(id, tab), crew: () => tab === 'store' && S.crews.some(c => c.id === id) ? askPage(id, more) : crewPage(id), store: () => storePage(id), runner: runnerPage, owner: () => owner(id)}[here] ?? plan)();
-  const key = here + (id ?? '') + (here === 'crew' ? tab ?? '' : ''); if (place !== null && place !== key) scrollTo(0, 0); place = key;
+  else ({plan, boats: jobs, bill: () => billPage(id), today, bookings, rules: rulesPage, book: () => bookPage(id), boat: () => jobPage(id, tab), crew: () => tab === 'store' && S.crews.some(c => c.id === id) ? askPage(id, more) : crewPage(id), store: () => storePage(id, tab), runner: runnerPage, owner: () => owner(id)}[here] ?? plan)();
+  const key = here + (id ?? '') + (here === 'crew' || here === 'store' ? tab ?? '' : ''); if (place !== null && place !== key) scrollTo(0, 0); place = key;
   document.title = ({plan: 'Yard plan', boats: 'Jobs', bill: 'Bill', today: 'Today', map: 'Map', bookings: 'Bookings', book: 'Book a lift', rules: 'Yard rules', boat: boat(id)?.name, crew: tab === 'store' ? 'Ask the store' : 'My jobs', store: 'Store', runner: 'Deliveries', owner: 'Extra work'}[here] ?? 'Yard plan') + ' · Yardwright';
 }
 addEventListener('hashchange', () => { if (!location.hash.startsWith('#/plan')) { ask = null; from.boat = null; chosen = null; } draw(); });
