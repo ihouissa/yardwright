@@ -44,6 +44,17 @@ A wrong entry has an **Undo**. Both changes stay in the history.
 
 On the page of a thing you can change its name, group, shelf and other words for it, or say that the yard does not use it any more. Its history and costs stay.
 
+## Order from a supplier
+
+![Orders: what is on order, and a new order for what runs low](pictures/orders.webp)
+
+1. The page **Orders** fills in what runs low and is not on order yet, in whole packs. Change it, add other things, and choose the supplier and the day it comes.
+2. The app sends nothing. Open the order and copy the text for the supplier.
+3. The crew now sees "20 kg comes on Thursday" when there is not enough.
+4. When the goods are here, use **Goods in**: the app knows the order. A part is fine: the rest stays on order. Or click **The rest does not come**.
+
+An order that is late, or due today, shows on the page Today.
+
 ## Count a shelf
 
 ![The differences before the count is saved](pictures/count.webp)
@@ -84,4 +95,4 @@ A thing costs the job what it cost the yard on the day it was first picked for t
 
 ## Limits
 
-This is a demo in one browser. The crew, the store and the runner are three pages, not three phones: a request does not reach another device. There is no sign-in, so "You are" is only a choice. There are no orders to suppliers yet.
+This is a demo in one browser. The crew, the store and the runner are three pages, not three phones: a request does not reach another device. There is no sign-in, so "You are" is only a choice. An order to a supplier is a text that you copy: the app does not send it.

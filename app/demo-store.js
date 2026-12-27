@@ -24,7 +24,7 @@ const LOTS = {p1: [['EP-2207', 24, '2027-03-05'], ['EP-2311', 40, '2028-02-28']]
 const ALL_LOTS = Object.entries(LOTS).flatMap(([item, l]) => l.map(([batch, qty, use]) => ({item, batch, qty, use}))).map((b, i) => ({id: i + 1, ...b}));
 // A store with full shelves and no requests. A demo that was saved before the store existed gets this one.
 export const newStore = today => St.upgrade({people: structuredClone(PEOPLE), orders: [], rules: {soon: 30}, lots: ALL_LOTS.map(b => ({...b, day: today})),
-  items: SHELVES.map(([id, name, g, unit, shelf, stock, low, cost, words, crews], n) => ({id, name, group: GROUPS[g], unit, step: ['L', 'kg'].includes(unit) ? .5 : 1, shelf, stock, low, cost, words, crews: [...crews], codes: codesOf(id, n), ...(LOTS[id] ? {dated: true} : {})})),
+  items: SHELVES.map(([id, name, g, unit, shelf, stock, low, cost, words, crews], n) => ({id, name, group: GROUPS[g], unit, step: ['L', 'kg'].includes(unit) ? .5 : 1, shelf, stock, low, cost, words, crews: [...crews], codes: codesOf(id, n), supplier: g < 2 ? 'Selkie Coatings' : 'Oakum Marine Supply', ...(LOTS[id] ? {dated: true} : {})})),
   moves: SHELVES.flatMap(x => LOTS[x[0]] ? ALL_LOTS.filter(b => b.item === x[0]).map(b => [x[0], b.qty, b.id]) : [[x[0], x[5]]]).map(([item, qty, lot], i) => ({id: i + 1, item, day: today, by: KEEPER, qty, why: 'Counted at the start', order: null, ...(lot ? {lot} : {})}))});
 
 export function addStore(state) {
@@ -42,8 +42,10 @@ export function addStore(state) {
   ask('B54', 'Fill and sand', {f1: 12, t3: 10}, {note: 'We are out of filler since the morning.'}); // needed yesterday: late, and there is not enough filler
   const f = ask('B56', 'Repair port hull', {s2: 100, f2: 2}, {need: today}); picked(f, {s2: 60}); bring(f); // a part came, the rest waits
   s = St.correct(s, 'p3', 11, 'Broken or spilled', KEEPER);
+  s = St.buy(s, {supplier: 'Oakum Marine Supply', due: today, lines: [{item: 'g1', ask: 12}, {item: 's2', ask: 200}]}, KEEPER);
+  s = St.buy(s, {supplier: 'Selkie Coatings', due: today + 2, lines: [{item: 'f1', ask: 20}]}, KEEPER);
   at(0);
-  s = St.receive(s, 'g1', 12, KEEPER, 19, 'Oakum Marine Supply');
+  s = St.receive(s, 'g1', 12, KEEPER, 19, '', {buy: 1}); // the gloves are here, the sanding discs not yet
   ask('B61', 'Mask and paint', {m2: 6, m3: 2, p3: 3}, {now: true, note: 'We wait at the boat.'});
   const h = ask('B62', 'Fairing and primer', {p1: 16, p6: 4, g3: 2}); s = St.pick(s, h, KEEPER);
   const i = ask('B50', 'Repair the bow', {f2: 3, g4: 2}); picked(i);
