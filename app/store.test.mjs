@@ -4,7 +4,9 @@ import {demo} from './demo.js';
 import {newStore} from './demo-store.js';
 import * as St from './store.js';
 import * as C from './cost.js';
-const sums = s => { for (const i of s.store.items) { const n = s.store.moves.filter(m => m.item === i.id).reduce((n, m) => n + m.qty, 0); assert.ok(Math.abs(n - i.stock) < 1e-6, `${i.name}: the history gives ${n}, the shelf has ${i.stock}`); assert.ok(i.stock >= 0); } };
+const sums = s => { for (const i of s.store.items) { const n = s.store.moves.filter(m => m.item === i.id).reduce((n, m) => n + m.qty, 0); assert.ok(Math.abs(n - i.stock) < 1e-6, `${i.name}: the history gives ${n}, the shelf has ${i.stock}`); assert.ok(i.stock >= 0); assert.ok(St.loose(s, i) >= 0, `${i.name}: the batches hold more than the shelf`); }
+  for (const b of s.store.lots) { const n = s.store.moves.filter(m => m.lot === b.id).reduce((n, m) => n + m.qty, 0); assert.ok(Math.abs(n - b.qty) < 1e-6 && b.qty >= 0, `batch ${b.batch}: ${n}, ${b.qty}`); }
+  for (const o of s.store.orders) for (const l of o.lines) for (const k of ['out', 'got', 'back']) assert.ok(Math.abs(l.from.reduce((n, f) => n + f[k], 0) - l[k]) < 1e-6, `request ${o.id}: ${k}`); };
 const fromStore = s => s.costs.filter(c => c.store), no = (fn, words) => assert.throws(fn, words);
 const S = demo(); sums(S);
 assert.equal(new Set(fromStore(S).map(c => c.store)).size, fromStore(S).length, 'one cost for each line');
@@ -12,7 +14,7 @@ for (const o of S.store.orders) for (const l of o.lines) { const c = S.costs.fin
 
 // By hand: a small yard with one boat that is paid by the hour.
 const yard = () => ({today: 10, money: {markup: 20, terms: 10}, lifts: [], crews: [{id: 'c', name: 'Crew', cost: 50, price: 100}], extras: [], time: [], costs: [], bills: [], boats: [{id: 'b', name: 'B', length: 10, pay: 'hours', stages: [{id: 's', name: 'S', crew: 'c', start: 0, days: 1, people: 1, done: 1, budget: {hours: 0, material: 0, outside: 0, price: 0}, tasks: []}]}],
-  store: {people: {}, orders: [], moves: [{id: 1, item: 'x', qty: 10}, {id: 2, item: 'y', qty: 4}], items: [{id: 'x', name: 'Paint', unit: 'L', step: .5, stock: 10, low: 3, cost: 20, words: '', group: ''}, {id: 'y', name: 'Tape', unit: 'roll', step: 1, stock: 4, low: 1, cost: 5, words: '', group: ''}]}});
+  store: {people: {}, orders: [], lots: [], moves: [{id: 1, item: 'x', qty: 10}, {id: 2, item: 'y', qty: 4}], items: [{id: 'x', name: 'Paint', unit: 'L', step: .5, stock: 10, low: 3, cost: 20, words: '', group: ''}, {id: 'y', name: 'Tape', unit: 'roll', step: 1, stock: 4, low: 1, cost: 5, words: '', group: ''}]}});
 const ask = (s, lines, more) => St.send(s, {boat: 'b', stage: 's', crew: 'c', by: 'Crew', lines, ...more}), x = s => St.itemOf(s, 'x').stock, o = s => s.store.orders.at(-1), job = s => C.job(s, s.boats[0]);
 let s = yard(); const old = structuredClone(s);
 s = ask(s, [{item: 'x', ask: 2}, {item: 'x', ask: 1.5}, {item: 'y', ask: 2}]); assert.deepEqual(old, yard(), 'the old state does not change');
@@ -46,6 +48,27 @@ for (const bad of [0, -1, NaN, Infinity, 1.3, 1e5]) no(() => ask(yard(), [{item:
 no(() => ask(yard(), []), /Choose something/); no(() => ask(yard(), [{item: 'zz', ask: 1}]), /does not have/); no(() => ask(yard(), [{item: 'x', ask: 1}], {stage: 'none'}), /work/); no(() => St.pick(yard(), 99, 'K'), /not here/);
 // The order of the queue: late, then now, then by day.
 s = ask(yard(), [{item: 'y', ask: 1}], {need: 12}); s = ask(s, [{item: 'y', ask: 1}], {now: true}); s = ask(s, [{item: 'y', ask: 1}]); s.store.orders[2].need = 9; assert.deepEqual(St.queue(s).map(o => o.id), [3, 2, 1]); assert.ok(St.isLate(s, s.store.orders[2]));
+// Batches: the first use-by date goes first, what has no date goes last, and each part goes back to its own batch.
+s = St.receive(yard(), 'x', 5, 'K', null, '', {batch: 'NEW', use: '2028-06-30'}); s = St.receive(s, 'x', 4, 'K', null, '', {batch: 'OLD', use: '2027-03-31'}); s = St.receive(s, 'x', 1, 'K', null, 'Oak', {batch: 'old', use: '2027-03-31'}); sums(s);
+assert.deepEqual([x(s), St.loose(s, St.itemOf(s, 'x')), St.lotsOf(s, 'x').map(b => [b.batch, b.qty])], [20, 10, [['OLD', 5], ['NEW', 5]]], 'the same batch twice is one batch');
+s = St.ready(St.pick(ask(s, [{item: 'x', ask: 12}]), 1, 'K'), 1, {x: 12}, 'K'); sums(s); const [OLD, NEW] = s.store.lots.map(b => b.batch === 'OLD' ? b.id : b.id).toReversed(); assert.deepEqual(o(s).lines[0].from.map(f => [f.lot, f.out]), [[OLD, 5], [NEW, 5], [null, 2]]);
+less = St.deliver(St.take(s, 1, 'R'), 1, 'R', {x: {[OLD]: 5, [NEW]: 1}}); sums(less); assert.deepEqual([St.lotOf(less, OLD).qty, St.lotOf(less, NEW).qty, x(less), fromStore(less)[0].amount], [0, 4, 14, 120]);
+less = St.takeBack(less, 1, 'x', 2, 'K', OLD); sums(less); assert.equal(St.lotOf(less, OLD).qty, 2); no(() => St.takeBack(less, 1, 'x', 2, 'K', NEW), /Only 1 L of that batch/); less = St.takeBack(less, 1, 'x', 4, 'K'); sums(less); assert.equal(fromStore(less).length, 0);
+home = St.cancel(s, 1, 'K'); sums(home); assert.deepEqual(home.store.lots.map(b => b.qty), [5, 5]);
+let own = St.pick(ask(St.receive(yard(), 'x', 5, 'K', null, '', {batch: 'A', use: '2028-01-31'}), [{item: 'x', ask: 6}]), 1, 'K'); no(() => St.ready(own, 1, {x: {1: 5.5}}, 'K'), /in batch A/); no(() => St.ready(own, 1, {x: {1: 3, '': 4}}, 'K'), /asked for 6/); own = St.ready(own, 1, {x: {1: 2, '': 4}}, 'K'); sums(own); assert.equal(St.lotOf(own, 1).qty, 3, 'the storekeeper chose the batches');
+no(() => St.correct(own, 'x', 3, 'Counted', 'K'), /which batch/); own = St.correct(own, 'x', 1, 'Broken or spilled', 'K', 1); sums(own); own = St.correct(own, 'x', 9, 'Counted', 'K', null); sums(own); assert.equal(x(own), 10);
+no(() => St.receive(yard(), 'x', 1, 'K', null, '', {use: '2028-02-31x'}), /use-by date/); no(() => St.receive(St.change(yard(), 'x', {name: 'Paint', group: 'P', shelf: '', dated: true}), 'x', 1, 'K'), /needs a use-by date/);
+// Undo of a delivery that was typed wrong.
+s = St.receive(yard(), 'x', 50, 'K', 25, 'Oak', {batch: 'Z'}); const wrong = s.store.moves.at(-1).id; s = St.undo(s, wrong, 'K'); sums(s); assert.deepEqual([x(s), s.store.moves.at(-1).why], [10, 'Wrong entry']); no(() => St.undo(s, wrong, 'K'), /cannot be undone/); no(() => St.undo(s, 1, 'K'), /cannot/);
+// Change and retire.
+s = St.change(yard(), 'x', {name: ' Paint, red ', group: 'Colours', shelf: 'a9', unit: 'L'}); assert.deepEqual([St.itemOf(s, 'x').name, St.itemOf(s, 'x').shelf], ['Paint, red', 'A9']); no(() => St.change(s, 'x', {name: 'tape', group: '', shelf: ''}), /this name/); no(() => St.change(s, 'x', {name: 'P', group: '', shelf: '', unit: 'kg'}), /unit cannot/);
+s = St.change(St.addItem(s, {name: 'Oil', group: 'Tools', unit: 'piece'}, 'K'), 'n1', {name: 'Oil', group: '', shelf: '', unit: 'L'}); assert.deepEqual([St.itemOf(s, 'n1').step, St.itemOf(s, 'n1').group], [.5, 'Tools']);
+no(() => St.retire(yard(), 'x'), /still on the shelf/); no(() => St.retire(ask(St.correct(yard(), 'x', 0, 'Counted', 'K'), [{item: 'x', ask: 1}]), 'x'), /Request 1/); s = St.retire(St.correct(yard(), 'x', 0, 'Counted', 'K'), 'x'); assert.ok(!St.lowItems(s).some(i => i.id === 'x')); no(() => ask(s, [{item: 'x', ask: 1}]), /not used/); no(() => St.receive(s, 'x', 1, 'K'), /not used/); s = St.receive(St.retire(s, 'x', false), 'x', 1, 'K'); assert.equal(x(s), 1);
+// Many steps as one.
+s = yard(); no(() => St.many(s, t => { St.receive(t, 'x', 5, 'K'); St.receive(t, 'nothing', 5, 'K'); }), /does not have/); assert.deepEqual(s, yard(), 'one step fails: nothing is saved'); assert.equal(x(St.many(s, t => { St.receive(t, 'x', 5, 'K'); St.receive(t, 'x', 1, 'K'); })), 16); assert.equal(x(s), 10);
+// A store from before there were batches: nothing changes, and the open requests go on.
+const now = St.ready(St.pick(ask(yard(), [{item: 'x', ask: 6}]), 1, 'K'), 1, {x: 4}, 'K'), before = structuredClone(now); delete before.store.lots; for (const o of before.store.orders) for (const l of o.lines) delete l.from; const plainStore = structuredClone(before.store); St.upgrade(before.store); sums(before); assert.deepEqual(before.store.moves, plainStore.moves); assert.deepEqual(before.store.items.map(i => i.stock), plainStore.items.map(i => i.stock));
+let goes = St.deliver(St.take(before, 1, 'R'), 1, 'R', {x: 3}); sums(goes); goes = St.takeBack(goes, 1, 'x', 1, 'K'); sums(goes); assert.deepEqual([x(goes), fromStore(goes)[0].amount], [8, 40]);
 // Search.
 const items = newStore(0).items, top = t => St.search(items, t)[0]?.name;
 for (const [typed, name] of [['antifowl', 'Antifoul'], ['masking tpae', 'Masking tape'], ['sandpapper 120', 'Sanding disc, grit 120'], ['epoxi primer', 'Epoxy primer'], ['glovs', 'Nitrile gloves'], ['bottom paint', 'Antifoul'], ['TOPCOTE navy', 'Topcoat, navy'], ['zinc', 'Hull anode'], ['rol', 'Roller']]) assert.ok(top(typed)?.startsWith(name), `${typed}: ${top(typed)}`);

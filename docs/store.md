@@ -30,6 +30,20 @@ The page **Stock** shows what is on each shelf, what is asked for, and what runs
 
 The page **Today** shows late requests and what runs low.
 
+## Goods in
+
+![Goods in: scan the pack, how many, batch, date, shelf](pictures/goods-in.webp)
+
+1. Scan the pack. The app knows how much is in it. Scan it again for one more pack.
+2. Type the batch and the use-by date, if it has them. Some labels hold them in the code: then they are filled in.
+3. Check the shelf, or scan a shelf label. Click **Put on the shelf** and scan the next one.
+
+A wrong entry has an **Undo**. Both changes stay in the history.
+
+**Import a list** takes a list from a spreadsheet, saved as CSV. The app finds the columns by their names, and you can change them. You then see what each row will do. Rows with a problem are left out. Things that you have already are not changed: they only get a new code.
+
+On the page of a thing you can change its name, group, shelf and other words for it, or say that the yard does not use it any more. Its history and costs stay.
+
 ## Codes and labels
 
 ![One thing: stock, codes with their pack size, last changes](pictures/thing.webp)

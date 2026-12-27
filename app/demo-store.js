@@ -20,7 +20,7 @@ const SIZES = {p1: [5, 20], p2: [4, 16], p3: [4], p4: [5, 20], p5: [5], p6: [5],
 const ean = n => { const d = '20' + String(n).padStart(10, '0'), sum = [...d].reduce((t, c, i) => t + c * (i % 2 ? 3 : 1), 0); return d + (10 - sum % 10) % 10; };
 const codesOf = (id, n) => (SIZES[id] ?? []).map((size, k) => ({code: ean((n + 1) * 10 + k), size, note: ''}));
 // A store with full shelves and no requests. A demo that was saved before the store existed gets this one.
-export const newStore = today => ({people: structuredClone(PEOPLE), orders: [],
+export const newStore = today => ({people: structuredClone(PEOPLE), orders: [], lots: [],
   items: SHELVES.map(([id, name, g, unit, shelf, stock, low, cost, words, crews], n) => ({id, name, group: GROUPS[g], unit, step: ['L', 'kg'].includes(unit) ? .5 : 1, shelf, stock, low, cost, words, crews: [...crews], codes: codesOf(id, n)})),
   moves: SHELVES.map((x, i) => ({id: i + 1, item: x[0], day: today, by: KEEPER, qty: x[5], why: 'Counted at the start', order: null}))});
 
