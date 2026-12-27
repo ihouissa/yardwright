@@ -2,6 +2,9 @@
 
 ## Next
 
+- Prices: the sums now come from the price rules that all apps of All Hands Build share. A stage and extra work have a price screen: what the price is made from, your own price, the tax, and what is left for you. Agreed and saved prices do not change.
+- The owner sees the price of extra work with and without tax.
+- Fixed: a price that is exactly on a half, such as $805 with tens, could be $10 too low because of the way a computer keeps numbers. This is only for new prices.
 - Store: orders to suppliers. Order what runs low in whole packs, receive all or a part, and the crew sees "comes on Thursday".
 - Store: count by shelf. Scan the shelf and the things. The app hides what it expects until the end, then shows the differences before it saves.
 - Store: batches with a use-by date. The first date goes out first, "use soon" is a warning, and what is out of date is stopped until a person says why it is OK. The batch stays on the job.

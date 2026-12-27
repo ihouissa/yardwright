@@ -8,7 +8,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "start": "python3 app/serve.py",
-    "test": "node app/plan.test.mjs && node app/cost.test.mjs && node app/store.test.mjs && node app/codes.test.mjs && node app/sheet.test.mjs",
+    "test": "node app/plan.test.mjs && node app/cost.test.mjs && node app/store.test.mjs && node app/codes.test.mjs && node app/sheet.test.mjs && node --test app/family/price.test.js app/family/price-view.test.js",
     "test:browser": "node tests/browser.mjs"
   },
   "devDependencies": { "agent-browser": "0.27.0" }

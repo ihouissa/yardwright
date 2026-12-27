@@ -13,6 +13,19 @@ Each boat has one job with six pages.
 | Hours | Used and planned hours for each stage |
 | Bills | What is ready to bill, and what is paid or late |
 
+## The price of a stage
+
+![The price of a stage: what it is made from, your own price, tax, and what is left](pictures/price.webp)
+
+Click a stage on the page Costs.
+
+- The price is made from the planned hours, the materials and the outside cost, with the rates of the crew and the markup of the yard. A lift is a line of its own, without markup. The price is rounded to tens.
+- Type **your price** if you want another one. "Your change" shows the difference. When you change the plan later, your price stays, until you click "Use the worked-out price".
+- **For you only** shows what is left before overheads. It uses the plan, not the hours that are used.
+- A price that is on a bill, or that the owner agreed to, cannot change. When the owner pays by the hour, the price follows the hours.
+
+Extra work has the same screen. If you type only a price, what is left after the hours pays for the materials.
+
 ## How the expected cost is worked out
 
 ![Costs of one job](pictures/costs.webp)

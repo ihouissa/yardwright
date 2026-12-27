@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {demo} from './demo.js';
 import * as P from './plan.js';
 import * as C from './cost.js';
+import {readFileSync} from 'node:fs';
 const s = demo(), near = (a, b, m) => assert.ok(Math.abs(a - b) < .01, `${m}: ${a} ${b}`);
 assert.deepEqual(demo(), s, 'the demo is the same every time');
 for (const b of s.boats) {
@@ -35,6 +36,27 @@ t = one(); t.boats[0].stages[0].done = 1; assert.deepEqual(bill(), [['s', 1240]]
 const before = C.job(s, s.boats[0]).price, y = structuredClone(s); y.extras[0].answer = 'yes'; const x = C.fill(P.addExtra(y, 'x1')); near(C.job(x, x.boats[0]).price, before + 28400, 'extra price once');
 near(C.job(s, P.boatOf(s, 'B63')).extras, 1850, 'an extra outside the plan counts');
 const late = structuredClone(s); late.costs.find(c => c.state === 'ordered').due = 60; assert.ok(P.warnings(late).some(w => /too late/.test(w.title)));
+// The totals of the demo are what they were before the price rules were shared with the other apps.
+const was = JSON.parse(readFileSync(new URL('./sample-totals.json', import.meta.url))), cts = n => Math.round(n * 100) / 100 + 0, KEYS = ['price', 'extras', 'planned', 'spent', 'waiting', 'final', 'profit', 'billed', 'paid', 'ready', 'credit'];
+const hourly = structuredClone(s); for (const b of hourly.boats) b.pay = 'hours';
+for (const [name, yard] of [['demo', s], ['extraAgreed', x], ['allByTheHour', hourly]]) {
+  for (const b of yard.boats) { const j = C.job(yard, b), w = was[name].jobs[b.id]; KEYS.forEach((k, i) => assert.ok(Math.abs(cts(j[k]) - w.total[i]) < (name === 'allByTheHour' && k === 'profit' ? .011 : .001), `${name} ${b.name} ${k}: ${j[k]}, was ${w.total[i]}`)); /* by the hour, each line is now a whole number of cents, so the profit of three boats is one cent more: price less cost, as they are shown */ for (const r of j.rows) assert.deepEqual([r.price, r.planned, r.final, r.due].map(cts), w.stages[r.id], `${name} ${b.name} ${r.name}`); }
+  assert.deepEqual(C.alerts(yard).map(a => `${a.boat} ${cts(a.amount)} ${a.title}`), was[name].alerts, name);
+}
+// A stage as lines for the shared rules: the rates of its crew, the markup as a share, the lift without markup, tens on the whole stage.
+const w1 = (budget, more, markup = 20) => { const y = one(); y.money.markup = markup; y.money.tax = 15; return C.priceOf(y, y.crews[0], budget, more); }, lift = {name: 'Big lift', fee: 1204};
+let e = w1({hours: 10, material: 200}, {lift}); assert.deepEqual([e.rows.map(r => r.sell), e.worked, e.cost, e.tax], [[1240, 1204], 2440, 700, 366], 'the lift costs the owner, has no markup, and is rounded with the stage');
+assert.equal(w1({hours: 10, material: 200}, {lift, step: null}).net, 2444, 'paid by the hour: to the cent'); e = w1({hours: 10, material: 200}, {lift, set: 1999.99}); assert.deepEqual([e.net, e.cost, e.rows.length], [1999.99, 700, 1], 'an agreed price stays, and holds the lift'); assert.equal(w1({}, {}).net, 0); assert.equal(C.priceOf(one(), undefined, {hours: 5, material: 10}, {step: null}).net, 12, 'work of the owner has no price, materials do');
+assert.equal(w1({hours: 0, material: 700}, {}, 15).net, 810, 'a computer has 804.9999 for 700 with 15 %: the right price is 805, so 810');
+// New rates do not touch a saved price, and a stage without a price gets the new one.
+const v = structuredClone(s), sum0 = v.boats.filter(b => b.pay === 'fixed').map(b => C.job(v, b).price); v.money.markup = 50; for (const c of v.crews) c.price += 40; assert.deepEqual(v.boats.filter(b => b.pay === 'fixed').map(b => C.job(C.fill(v), b).price), sum0);
+// Extra work: with only a price, the rest pays for materials. If the office said what they cost, that stays.
+const ex = more => { const y = one(); y.extras.push({id: 'x', boat: 'b', name: 'X', crew: 'c', people: 1, days: 1, price: 1040, answer: 'yes', ...more}); return C.job(y, y.boats[0]).rows.at(-1); };
+assert.deepEqual([ex().price, ex().planned, ex({material: 50, outside: 25}).price, ex({material: 50, outside: 25}).planned, ex({material: 0}).planned], [1040, 600, 1040, 475, 400]);
+// A bill that an older version made one cent too low does not come back.
+const y1 = one(); Object.assign(y1.boats[0], {pay: 'hours'}); y1.boats[0].stages[0].done = 1; y1.crews[0].price = 100.35; y1.time.push({boat: 'b', stage: 's', hours: 1.5, cost: 50}); y1.boats[0].stages[0].budget.material = 0; const full = C.job(y1, y1.boats[0]).price; y1.bills.push({id: 1, boat: 'b', day: 1, state: 'sent', items: [{row: 's', name: 'S', amount: full - .01}]}); assert.deepEqual([full, C.job(y1, y1.boats[0]).ready], [150.53, 0]);
+// The tax on a bill.
+const tb = C.billTotals({money: {markup: 0, tax: 15, taxName: 'GST'}}, {items: [{name: 'A', amount: 1.5}, {name: 'B', amount: 100.2}]}); assert.deepEqual([tb.net, tb.tax, tb.total], [101.7, 15.26, 116.96]);
 assert.equal(C.csv([['=1+1', 'a"b', 2.345, '-x']]), `'=1+1,"a""b",2.35,'-x`);
 console.log('all pass');
 if (process.argv[2]) { for (const b of s.boats) { const j = C.job(s, b); console.log(b.name.padEnd(16), b.pay, ...['price', 'planned', 'spent', 'waiting', 'final', 'ready', 'billed'].map(k => String(Math.round(j[k])).padStart(8)), (j.margin * 100).toFixed(0) + '%'); } for (const a of C.alerts(s)) console.log(Math.round(a.amount), a.title, '|', a.text); console.log(JSON.stringify(s).length); }

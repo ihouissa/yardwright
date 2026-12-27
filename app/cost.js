@@ -1,9 +1,12 @@
-// The money rules. No page here, so they can be tested alone. All amounts are before tax.
+// The money rules of a yard. No page here, so they can be tested alone. All amounts are before tax.
+// A price is worked out by the shared rules in family/price.js. This file says what goes in: the plan of a stage, or what is really used.
 // A stage has a budget {hours, material, outside, price}. What is really used comes from state.time (hours) and state.costs (orders and invoices).
 import {isDone} from './plan.js';
+import {totals, round as near} from './family/price.js';
+export const STEP = 10; // a price that the app works out is a whole number of tens
 export const DAY = 8; // hours that one person works in a day
 export const KINDS = {material: 'Materials', outside: 'Outside company', other: 'Other'};
-const sum = (list, f) => list.reduce((n, x) => n + (f(x) || 0), 0), round = n => Math.round(n / 10) * 10;
+const sum = (list, f) => list.reduce((n, x) => n + (f(x) || 0), 0), round = n => near(n, STEP);
 
 // Usual tasks inside a stage, with their share of the hours, and usual materials and outside costs. [pattern, tasks, material, outside]; money grows with the size of the boat.
 const USUAL = [
@@ -30,11 +33,23 @@ const USUAL = [
   [/fittings|deck gear/i, ['Set out the parts', 1, 'Fit and seal', 4, 'Check', 1], 14],
 ];
 const usual = name => USUAL.find(([p]) => p.test(name)) ?? [null, ['Prepare', 1, 'Do the work', 5, 'Check and clean up', 1], 10];
-export const charge = (state, crew, hours, bought, fee = 0) => hours * (crew?.price ?? 0) + bought * (1 + state.money.markup / 100) + fee;
-const crewOf = (state, id) => state.crews.find(c => c.id === id);
-function extraBudget(state, x) { // the owner agreed to a price; what is left after the hours pays for materials
-  const hours = (x.days ?? 0) * x.people * DAY;
-  return {hours, material: round(Math.max(0, (x.price - hours * (crewOf(state, x.crew)?.price ?? 0)) / (1 + state.money.markup / 100))), outside: 0, price: x.price};
+// The yard's rates, as the shared price rules want them.
+export const rates = state => ({markup: state.money.markup / 100, tax: state.money.tax / 100, taxName: state.money.taxName});
+// A stage is one line of an estimate, with the rates of its own crew. A lift is a second line, because it has no markup. set: a price that is agreed already; it wins, it is never rounded, and it holds the lift too.
+export function estimate(crew, {hours = 0, material = 0, outside = 0}, {name = 'Work', lift = null, step = STEP, set = null} = {}) {
+  const lines = [{id: 'work', name, unit: 'each', qty: 1, hours, mat: material, out: outside, charge: crew?.price ?? 0, wage: crew?.cost ?? 0, ...(set === null ? {} : {rate: set})}];
+  if (lift?.fee && set === null) lines.push({id: 'lift', name: lift.name, unit: 'each', qty: 1, rate: lift.fee, hours: 0});
+  return {step: set === null ? step : null, sections: [{id: 'stage', name, lines}]};
+}
+export const priceOf = (state, crew, budget, more) => totals(estimate(crew, budget, more), rates(state));
+// The amounts of a bill, with its tax.
+export const billTotals = (state, bill) => totals({sections: [{id: 'bill', name: '', lines: bill.items.map((x, i) => ({id: `i${i}`, name: x.name, unit: 'each', qty: 1, rate: x.amount}))}]}, rates(state));
+const liftOf = (state, s) => state.lifts.find(l => l.id === s.lift), crewOf = (state, id) => state.crews.find(c => c.id === id);
+export const extraHours = x => (x.days ?? 0) * x.people * DAY;
+// The owner agreed to a price. If the office did not say what the materials cost, what is left after the hours pays for them.
+function extraBudget(state, x) {
+  const hours = extraHours(x), work = priceOf(state, crewOf(state, x.crew), {hours}, {step: null}).net, said = x.material != null || x.outside != null;
+  return {hours, material: said ? x.material ?? 0 : round(Math.max(0, (x.price - work) / (1 + rates(state).markup))), outside: x.outside ?? 0, price: x.price};
 }
 // Gives tasks and a budget to each stage that has none, for example after a booking or agreed extra work. Changes `state`.
 export function fill(state) {
@@ -42,7 +57,7 @@ export function fill(state) {
     const [, tasks, material = 0, outside = 0] = usual(s.name), size = b.length ** 2 / 10, hours = s.days * s.people * DAY;
     if (!s.budget) {
       const x = s.extra && state.extras.find(x => x.id === s.id), m = {hours: s.crew === 'own' ? 0 : hours, material: s.crew === 'own' ? 0 : round(material * size), outside: round(outside * size)};
-      s.budget = x ? extraBudget(state, x) : {...m, price: round(charge(state, crewOf(state, s.crew), m.hours, m.material + m.outside, state.lifts.find(l => l.id === s.lift)?.fee))};
+      s.budget = x ? extraBudget(state, x) : {...m, price: priceOf(state, crewOf(state, s.crew), m, {lift: liftOf(state, s)}).net};
     }
     if (!s.tasks) {
       const all = sum(tasks, w => +w), names = tasks.filter((_, i) => i % 2 === 0);
@@ -65,13 +80,13 @@ export function rows(state, b) {
     const left = full ? 0 : more.left ?? (done >= .2 && hours ? hours / done - hours : budget.hours * (1 - done));
     const used = {labour, material: by('material', 'invoiced'), outside: by('outside', 'invoiced')}, ordered = {labour: 0, material: by('material', 'ordered'), outside: by('outside', 'ordered')};
     const end = k => full ? used[k] + ordered[k] : Math.max(budget[k], used[k] + ordered[k]);
-    const rate = crew?.cost ?? 0, forecast = {labour: labour + left * rate, material: end('material'), outside: end('outside')}, tot = o => o.labour + o.material + o.outside;
-    const price = b.pay === 'hours' && !more.extra ? charge(state, crew, hours + left, forecast.material + forecast.outside, more.fee) : budget.price;
-    const billed = sum(bills.flatMap(x => x.items).filter(i => i.row === id), i => i.amount), due = Math.round((price - billed) * 100) / 100;
-    return {id, name, crew: crewId, done, extra: more.extra, budget, plan: {labour: budget.hours * rate, material: budget.material, outside: budget.outside}, hours, hoursEnd: hours + left, left, used, ordered, forecast, price,
-      planned: budget.hours * rate + budget.material + budget.outside, spent: tot(used), waiting: tot(ordered), final: tot(forecast), billed, due};
+    const rate = crew?.cost ?? 0, plan = priceOf(state, crew, budget, {set: budget.price}), forecast = {labour: labour + left * rate, material: end('material'), outside: end('outside')}, tot = o => o.labour + o.material + o.outside;
+    const price = b.pay === 'hours' && !more.extra ? priceOf(state, crew, {hours: hours + left, material: forecast.material, outside: forecast.outside}, {lift: more.lift, step: null}).net : budget.price;
+    const billed = sum(bills.flatMap(x => x.items).filter(i => i.row === id), i => i.amount), rest = near(price - billed), due = billed && Math.abs(rest) <= .01 ? 0 : rest; // one cent after a bill is only rounding: older bills lost it
+    return {id, name, crew: crewId, done, extra: more.extra, budget, plan: {labour: plan.wages, material: plan.mat, outside: plan.out}, hours, hoursEnd: hours + left, left, used, ordered, forecast, price,
+      planned: plan.cost, spent: tot(used), waiting: tot(ordered), final: tot(forecast), billed, due};
   };
-  const out = b.stages.map(s => line(s.id, s.name, s.crew, s.budget, s.done, {extra: s.extra, left: s.left, fee: state.lifts.find(l => l.id === s.lift)?.fee}));
+  const out = b.stages.map(s => line(s.id, s.name, s.crew, s.budget, s.done, {extra: s.extra, left: s.left, lift: liftOf(state, s)}));
   for (const x of state.extras) if (x.boat === b.id && x.answer === 'yes' && !b.stages.some(s => s.id === x.id)) out.push(line(x.id, x.name, x.crew, extraBudget(state, x), 1, {extra: true}));
   if ([...time, ...costs].some(e => !out.some(r => r.id === e.stage))) out.push(line(null, 'Not for one stage', null, {hours: 0, material: 0, outside: 0, price: 0}, 1));
   return out;
@@ -82,7 +97,7 @@ export function job(state, b) {
   const kinds = Object.fromEntries(['labour', 'material', 'outside'].map(k => [k, {planned: sum(list, r => r.plan[k]), spent: sum(list, r => r.used[k]), waiting: sum(list, r => r.ordered[k]), final: sum(list, r => r.forecast[k])}]));
   return {rows: list, kinds, price, extras: sum(list.filter(r => r.extra), r => r.price), planned: t('planned'), spent: t('spent'), waiting: t('waiting'), final, profit: price - final, margin: price ? (price - final) / price : 0,
     hours: t('hours'), hoursPlanned: sum(list, r => r.budget.hours), hoursEnd: t('hoursEnd'), billed: sum(bills, total), paid: sum(bills.filter(x => x.state === 'paid'), total), ready: sum(list.filter(ready), r => r.due),
-    credit: Math.round(sum(list.filter(r => r.done === 1 && r.due < 0), r => -r.due) * 100) / 100}; // billed, but more than the work costs now: things came back
+    credit: near(sum(list.filter(r => r.done === 1 && r.due < 0), r => -r.due))}; // billed, but more than the work costs now: things came back
 }
 export const total = bill => sum(bill.items, i => i.amount);
 export const dueDay = (state, bill) => bill.day + state.money.terms;
