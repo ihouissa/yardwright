@@ -2,6 +2,7 @@
 
 ## Next
 
+- Store: batches with a use-by date. The first date goes out first, "use soon" is a warning, and what is out of date is stopped until a person says why it is OK. The batch stays on the job.
 - Store: "Goods in" for quick deliveries. Scan, packs, batch, use-by date, shelf, next. A wrong entry has an Undo.
 - Store: import a list of things from a spreadsheet (CSV). You see what happens before it is saved.
 - Store: change a thing, or stop using it.

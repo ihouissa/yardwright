@@ -44,6 +44,18 @@ A wrong entry has an **Undo**. Both changes stay in the history.
 
 On the page of a thing you can change its name, group, shelf and other words for it, or say that the yard does not use it any more. Its history and costs stay.
 
+## Batches and use-by dates
+
+![Use-by dates: one batch is out of date, two must be used soon](pictures/dates.webp)
+
+- **The first date goes out first.** When you pick, the app fills in the batch to take. You can choose another one.
+- **"Use soon"** shows on the pages Today and Stock, 30 days before the date. You can change the number of days in the yard rules.
+- **Out of date is stopped.** Nobody can pick it or bring it until a person checks it, gives a new date and says why it is OK. Some makers allow a new test after the date: ask them.
+- **The batch stays on the job.** The page Costs shows it, and the page of the thing shows which boat got which batch. This helps when a maker calls a batch back.
+- A paint and its hardener are two things, so each has its own date.
+
+Things without a batch or a date work as before.
+
 ## Codes and labels
 
 ![One thing: stock, codes with their pack size, last changes](pictures/thing.webp)

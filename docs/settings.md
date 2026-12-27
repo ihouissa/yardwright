@@ -18,6 +18,7 @@ Open **Yard rules** in the menu on a computer. A change counts at once, but it n
 | Crews | Name, people, cost and price of an hour |
 | Money | Added to materials, tax and its name, days to pay |
 | What you ask the owner | Weight, beam, draft and insurance: must, can, or not asked |
+| Store | How many days before the use-by date the app says "use soon" |
 | Lengths | Metres or feet |
 | Your words | A text on the booking page |
 
