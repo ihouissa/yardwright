@@ -23,7 +23,7 @@ j = C.job(t, t.boats[0]); assert.deepEqual([j.spent, j.waiting, j.hoursEnd, j.fi
 t.boats[0].stages[0].left = 2; assert.equal(C.job(t, t.boats[0]).hoursEnd, 10, 'a manager knows better');
 t.boats[0].pay = 'hours'; assert.equal(C.job(t, t.boats[0]).price, 10 * 100 + 250 * 1.2, 'the owner pays for hours and materials');
 t.boats[0].stages[0].done = 1; j = C.job(t, t.boats[0]); assert.deepEqual([j.final, j.ready], [650, 1100]);
-t.bills.push({id: 1, boat: 'b', day: -20, state: 'sent', items: [{row: 's', amount: 1100}]}); j = C.job(t, t.boats[0]); assert.deepEqual([j.ready, j.billed, j.paid], [0, 1100, 0]); assert.ok(C.overdue(t, t.bills[0]));
+t.bills.push(C.newBill(t, {boat: 'b', day: -20, items: [{row: 's', amount: 1100}]})); j = C.job(t, t.boats[0]); assert.deepEqual([j.ready, j.billed, j.paid], [0, 1100, 0]); assert.ok(C.overdue(t, t.bills[0]));
 t.costs.push({boat: 'b', stage: null, kind: 'other', amount: 30, state: 'invoiced'}); assert.equal(C.job(t, t.boats[0]).spent, 580, 'a cost without a stage counts');
 // Paid by the hour: hours and invoices that come after a bill go on the next bill, and nothing goes on two bills.
 const bill = () => { const list = C.job(t, t.boats[0]).rows.filter(C.ready); t.bills.push({id: t.bills.length + 1, boat: 'b', day: 1, state: 'sent', items: list.map(r => ({row: r.id, amount: r.due}))}); return list.map(r => [r.id, r.due]); };
@@ -56,7 +56,13 @@ assert.deepEqual([ex().price, ex().planned, ex({material: 50, outside: 25}).pric
 // A bill that an older version made one cent too low does not come back.
 const y1 = one(); Object.assign(y1.boats[0], {pay: 'hours'}); y1.boats[0].stages[0].done = 1; y1.crews[0].price = 100.35; y1.time.push({boat: 'b', stage: 's', hours: 1.5, cost: 50}); y1.boats[0].stages[0].budget.material = 0; const full = C.job(y1, y1.boats[0]).price; y1.bills.push({id: 1, boat: 'b', day: 1, state: 'sent', items: [{row: 's', name: 'S', amount: full - .01}]}); assert.deepEqual([full, C.job(y1, y1.boats[0]).ready], [150.53, 0]);
 // The tax on a bill.
-const tb = C.billTotals({money: {markup: 0, tax: 15, taxName: 'GST'}}, {items: [{name: 'A', amount: 1.5}, {name: 'B', amount: 100.2}]}); assert.deepEqual([tb.net, tb.tax, tb.total], [101.7, 15.26, 116.96]);
+const tb = C.billTotals({tax: 15, taxName: 'GST', items: [{name: 'A', amount: 1.5}, {name: 'B', amount: 100.2}]}); assert.deepEqual([tb.net, tb.tax, tb.total], [101.7, 15.26, 116.96]);
+// New yard rules do not change a bill that is made. A bill from an older version gets the rules of the day it is opened, once.
+const sent = structuredClone(s), seen = y => y.bills.map(b => [b.id, C.billTotals(b).total, b.taxName, C.dueDay(b), C.overdue(y, b)]), first = seen(sent);
+assert.deepEqual(sent.bills.map(b => [b.id, b.tax, b.taxName, b.terms]), [1041, 1042, 1043, 1044].map(id => [id, 15, 'GST', 10])); assert.ok(first.every(b => b[1] > 0));
+Object.assign(sent.money, {tax: 10, taxName: 'VAT', terms: 30}); assert.deepEqual(seen(C.keepTerms(sent)), first, 'a made bill stays');
+const next = C.newBill(sent, {boat: 'B45', items: [{row: 'x', name: 'X', amount: 100}]}); assert.deepEqual([next.id, next.state, C.billTotals(next).total, next.taxName, C.dueDay(next)], [1045, 'sent', 110, 'VAT', sent.today + 30], 'a new bill has the new rules');
+const older = structuredClone(s); for (const b of older.bills) { delete b.tax; delete b.taxName; delete b.terms; } C.keepTerms(older); Object.assign(older.money, {tax: 0, terms: 1}); assert.deepEqual(seen(C.keepTerms(older)), first, 'an older bill is kept too');
 assert.equal(C.csv([['=1+1', 'a"b', 2.345, '-x']]), `'=1+1,"a""b",2.35,'-x`);
 console.log('all pass');
 if (process.argv[2]) { for (const b of s.boats) { const j = C.job(s, b); console.log(b.name.padEnd(16), b.pay, ...['price', 'planned', 'spent', 'waiting', 'final', 'ready', 'billed'].map(k => String(Math.round(j[k])).padStart(8)), (j.margin * 100).toFixed(0) + '%'); } for (const a of C.alerts(s)) console.log(Math.round(a.amount), a.title, '|', a.text); console.log(JSON.stringify(s).length); }

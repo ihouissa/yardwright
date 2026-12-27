@@ -1,5 +1,5 @@
 // Made-up hours, orders, invoices and bills for the demo yard. The same every time. All companies are invented.
-import {fill, rows} from './cost.js';
+import {fill, newBill, rows} from './cost.js';
 const LEAD = {paint: 'Tama Reid', ship: 'Oona Birch', eng: 'Lena Koch', fab: 'Gus Marlowe', elec: 'Pia Sund', yard: 'Bo Tranter', rig: 'Northline Rigging'};
 const FROM = {paint: ['Paint and filler', 'Kestrel Coatings'], ship: ['Timber, resin and fixings', 'Oakum Marine Supply'], eng: ['Engine parts', 'Fairlead Engine Parts'], fab: ['Plate and welding wire', 'Tidemark Metals'], elec: ['Cable and panels', 'Gannet Electrical'], rig: ['Rod rigging', 'Northline Rigging'], yard: ['Slings', 'Oakum Marine Supply']};
 const PACE = {'B62 Metal repairs': 1.19, 'B62 Fairing and primer': 1.12, 'B50 Repair the bow': 1.5, 'B59 Fill and sand': .9, 'B03 Generator out': 1.25, 'B58 Rudder bearings': 1.3};
@@ -32,7 +32,7 @@ export function addCosts(state) {
       if (o && begun) buy(b.id, s.id, 'outside', /survey/i.test(s.name) ? 'Hull survey' : /fairing/i.test(s.name) ? 'Blasting team' : 'Testing', /survey/i.test(s.name) ? 'Bearing Marine Surveyors' : /fairing/i.test(s.name) ? 'Greywater Blasting' : 'Plumbline Testing', o * over, 'invoiced', s.start + 1);
     });
   });
-  const bill = (boat, names, day, st) => { const b = state.boats.find(b => b.id === boat), list = rows(state, b).filter(r => names.includes(r.name)); state.bills.push({id: 1041 + state.bills.length, boat, day, state: st, items: list.map(r => ({row: r.id, name: r.name, amount: Math.round(r.price)}))}); };
+  const bill = (boat, names, day, st) => { const b = state.boats.find(b => b.id === boat), list = rows(state, b).filter(r => names.includes(r.name)); state.bills.push(newBill(state, {boat, day, state: st, items: list.map(r => ({row: r.id, name: r.name, amount: Math.round(r.price)}))})); };
   bill('B62', ['Lift out', 'Strip and survey'], -42, 'paid'); bill('B59', ['Lift out', 'Fill and sand'], -1, 'sent'); bill('B62', ['Metal repairs'], 3, 'sent'); bill('B07', ['Mast out'], 10, 'sent');
   return state;
 }
