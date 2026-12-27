@@ -81,7 +81,8 @@ export function job(state, b) {
   const list = rows(state, b), t = k => sum(list, r => r[k]), price = t('price'), final = t('final'), bills = state.bills.filter(x => x.boat === b.id);
   const kinds = Object.fromEntries(['labour', 'material', 'outside'].map(k => [k, {planned: sum(list, r => r.plan[k]), spent: sum(list, r => r.used[k]), waiting: sum(list, r => r.ordered[k]), final: sum(list, r => r.forecast[k])}]));
   return {rows: list, kinds, price, extras: sum(list.filter(r => r.extra), r => r.price), planned: t('planned'), spent: t('spent'), waiting: t('waiting'), final, profit: price - final, margin: price ? (price - final) / price : 0,
-    hours: t('hours'), hoursPlanned: sum(list, r => r.budget.hours), hoursEnd: t('hoursEnd'), billed: sum(bills, total), paid: sum(bills.filter(x => x.state === 'paid'), total), ready: sum(list.filter(ready), r => r.due)};
+    hours: t('hours'), hoursPlanned: sum(list, r => r.budget.hours), hoursEnd: t('hoursEnd'), billed: sum(bills, total), paid: sum(bills.filter(x => x.state === 'paid'), total), ready: sum(list.filter(ready), r => r.due),
+    credit: Math.round(sum(list.filter(r => r.done === 1 && r.due < 0), r => -r.due) * 100) / 100}; // billed, but more than the work costs now: things came back
 }
 export const total = bill => sum(bill.items, i => i.amount);
 export const dueDay = (state, bill) => bill.day + state.money.terms;

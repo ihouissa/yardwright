@@ -6,11 +6,12 @@ This needs a person who can change code. There is no page for it yet.
 |---|---|
 | Boats, crews, lifts, sheds, rules, prices | `app/demo.js` |
 | Hours, orders and bills of the demo | `app/demo-costs.js` |
+| Things in the store, their shelves and prices, storekeepers and runners | `app/demo-store.js` |
 | First areas on the 3D ground | `app/guesses.js` |
 | Camera, places to go to, where a boat stands in each shed | `app/site.js` |
 | The 3D model | `app/blender/harbour.py` |
 
-After a change of `demo.js`, click **Start again** in the menu, because the browser still has the old data.
+After a change of a `demo` file, click **Start again** in the menu, because the browser still has the old data.
 
 ## The 3D model
 

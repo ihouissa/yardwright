@@ -19,7 +19,7 @@ There is no build step. Change a file, load the page again.
 ## Tests
 
 ```bash
-npm test                   # the planning rules and the money rules; needs no install
+npm test                   # the rules for planning, money and the store; needs no install
 ```
 
 The browser tests need a test browser, once:
@@ -38,9 +38,9 @@ The tests start their own server. On a computer without a graphics card, the 3D 
 
 | Place | What |
 |---|---|
-| `app/plan.js`, `app/cost.js` | The rules. No page code, so they can be tested alone |
-| `app/app.js`, `job.js`, `book.js`, `map.js` | The pages |
-| `app/demo.js`, `demo-costs.js` | The made-up data |
+| `app/plan.js`, `app/cost.js`, `app/store.js` | The rules. No page code, so they can be tested alone |
+| `app/app.js`, `job.js`, `book.js`, `shop.js`, `map.js` | The pages |
+| `app/demo.js`, `demo-costs.js`, `demo-store.js` | The made-up data |
 | `app/index.html`, `viewer.js`, `areas.js`, `live.js`, `copies.js` | The 3D viewer and the area editor |
 | `app/site.js`, `guesses.js` | What belongs to one yard: camera, places, areas |
 | `app/blender/` | The scripts that build the 3D model |

@@ -2,6 +2,8 @@
 
 ## Next
 
+- New: the Store. A crew asks for paint and materials on the phone, the store prepares them, a runner delivers them, and the cost goes on the right boat and stage. With stock, returns, part deliveries and a history.
+- The map can show one boat: `#/map/B59`. A runner opens it from a delivery.
 - Paid by the hour: hours and invoices that come after a bill now go on the next bill, and so does a cost without a stage. Before, they could never be billed.
 
 ## 0.1.0

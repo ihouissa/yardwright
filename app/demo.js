@@ -1,5 +1,6 @@
 // A made-up yard on a made-up day. All boats, people, companies and prices are invented.
 import {addCosts} from './demo-costs.js';
+import {addStore} from './demo-store.js';
 const TODAY = 11; // Tuesday 9 February 2027
 const crews = [
   // people, then what one hour costs the yard and what the owner pays
@@ -84,7 +85,7 @@ export function demo() {
     boat('B47', 'Marlin Blue', 'Hardtop cruiser', 11, 'Antifoul', 'Sol Easton', 'Sam Okoro', 18, quick(13, 'Lift 75 t')),
     boat('B48', 'Little Auk', 'Hardtop cruiser', 12, 'Antifoul', 'Sol Easton', 'Edie Lund', 26, quick(21, 'Lift 75 t')),
   ];
-  return addCosts({
+  return addStore(addCosts({
     v: 3, today: TODAY, yard: 'Harbour Yard', crews: structuredClone(crews), boats,
     money: {markup: 20, tax: 15, taxName: 'GST', terms: 10},
     places: ['Shed 1', 'Shed 2', 'Big lift'], requests: [
@@ -102,5 +103,5 @@ export function demo() {
       {id: 'x1', boat: 'B62', name: 'Rust under the old paint, port side aft', words: 'We found rust in three plates when the old filler came off. We must cut them out and weld in new plate before the topcoat.', crew: 'fab', people: 3, days: 6, price: 28400, before: 's5', risk: 'hot', by: 'Tama Reid, painter', day: 10, answer: 'asked'},
       {id: 'x2', boat: 'B63', name: 'New stern gland', words: 'The gland is worn. We changed it while the shaft was out.', crew: 'eng', people: 1, days: 1, price: 1850, before: null, by: 'Lena Koch, engineer', day: 8, answer: 'yes', who: 'Bight Towage', when: '4 Feb 2027'},
     ],
-  });
+  }));
 }

@@ -4,16 +4,19 @@ import * as P from './plan.js';
 import * as C from './cost.js';
 import {jobs, jobPage, billPage} from './job.js';
 import {bookings, bookPage, rulesPage} from './book.js';
+import {askPage, askedNow, storePage, runnerPage, storeToday} from './shop.js';
+import {newStore} from './demo-store.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], main = $('#main'), KEY = 'yardwright-demo-1';
 export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 export const icon = n => `<svg class="fam-icon i" aria-hidden="true"><use href="#i-${n}"/></svg>`, logo = '<span class="fam-logo"><img class="on-light" src="brand/wordmark.svg" alt="Yardwright"><img class="on-dark" src="brand/wordmark-dark.svg" alt="Yardwright"></span>', money = n => '$' + Math.round(n).toLocaleString('en-NZ'), plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 export const len = n => S.rules.unit === 'ft' ? `${Math.round(n * 3.2808)} ft` : `${+n.toFixed(1)} m`;
 export const pic = b => b.booked ? 'boats/new.svg' : `boats/${b.id}.webp`, day = d => P.say(d), weekday = d => P.say(d, {weekday: 'long', day: 'numeric', month: 'long'});
 
-function read() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 3) return s;
+function read() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 3) { s.store ??= newStore(s.today); return s; } // saved before there was a store
   if (s?.v === 1 || s?.v === 2) { // an older demo: keep what the visitor changed and add what is new
     const d = demo(), n = {...d, ...s, v: 3, crews: d.crews, lifts: s.v === 1 ? d.lifts : s.lifts.map(l => ({fee: d.lifts.find(x => x.id === l.id)?.fee ?? 0, ...l}))};
     for (const b of n.boats) { const o = P.boatOf(d, b.id); b.pay ??= o?.pay ?? 'fixed'; b.notes ??= o?.notes ?? []; for (const x of b.stages) { const y = o?.stages.find(q => q.id === x.id); x.budget ??= y?.budget; if (x.done === 1 && x.check) x.signed ??= {who: b.manager, day: P.endOf(x) - 1}; } }
+    if (!s.store) { n.store = newStore(n.today); n.costs = n.costs.filter(c => !c.store); }
     return C.fill(n);
   } } catch {} return demo(); }
 export let S = read();
@@ -144,6 +147,7 @@ function today() {
   main.innerHTML = `<header class="fam-head"><div><h1>Today</h1><p class="fam-soft sub">${weekday(S.today)}</p></div></header><div class="wrap">
     ${warn.length ? `<h2 style="margin-top:0">Fix first</h2><div class="crews">${warn.map(w => `<a class="job" href="${w.boat ? '#/boat/' + w.boat : '#/plan'}"><b class="fam-state" data-tone="late" style="align-items:start">${icon('warn')}${esc(w.title)}</b><small>${esc(w.text)}</small></a>`).join('')}</div>` : ''}
     <h2>Lifts this week</h2><table class="fam-table table"><tbody>${next.map(([b, s]) => `<tr><td>${s.start === S.today ? 'Today' : P.say(s.start, {weekday: 'short', day: 'numeric', month: 'short'})}</td><td><a href="#/boat/${b.id}">${esc(b.name)}</a></td><td>${esc(s.name)}</td><td>${esc(P.liftOf(S, s.lift).name)}</td></tr>`).join('')}</tbody></table>
+    ${storeToday()}
     <div class="crews">${S.crews.map(c => { const l = S.boats.flatMap(b => nowOf(b).filter(s => s.crew === c.id).map(s => [b, s])), n = l.reduce((a, [, s]) => a + s.people, 0); return `<section><h2>${esc(c.name)}<small>${n} of ${c.people} busy</small></h2>${l.map(x => jobRow(...x)).join('') || '<p>No work today.</p>'}</section>`; }).join('')}</div></div>`;
 }
 
@@ -168,7 +172,7 @@ function crewPage(id) {
     return;
   }
   main.innerHTML = `<div class="thin" data-density="site">${top}<h1>${weekday(S.today)}</h1><label class="fam-field">Crew<select class="fam-input" id="who">${S.crews.map(x => `<option value="${x.id}"${x === c ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label><div style="height:1.5rem"></div>
-    ${jobs.map(([b, s]) => `<section class="task"><h2>${esc(s.name)}</h2><p>${esc(b.name)}, ${esc(where(b)).toLowerCase()}</p>${warnFor(b.id).filter(w => w.stage === s.id).map(w => `<p class="fam-note" data-tone="late">${icon('warn')}<span>${esc(w.title)}. ${esc(w.text)}</span></p>`).join('')}<label class="howfar">How far is it?<output>${Math.round(s.done * 100)} %</output></label><input type="range" min="0" max="100" step="5" value="${Math.round(s.done * 100)}" data-far="${s.id}" aria-label="How far is ${esc(s.name)}"><div class="row"><button class="fam-btn" data-finish="${s.id}">Finished</button><button class="fam-btn" data-found="${b.id}">I found something</button></div><form class="log" data-log="${s.id}" data-boat="${b.id}"><label class="fam-field">Hours of the crew today<input class="fam-input" name="hours" type="number" min="0.25" max="500" step="0.25" required inputmode="decimal"></label><button class="fam-btn">Save</button></form>${S.time.some(t => t.stage === s.id && t.day === S.today) ? `<p>Today: ${S.time.filter(t => t.stage === s.id && t.day === S.today).reduce((n, t) => n + t.hours, 0)} hours saved</p>` : ''}</section>`).join('') || '<p>No work today.</p>'}
+    ${jobs.map(([b, s]) => `<section class="task"><h2>${esc(s.name)}</h2><p>${esc(b.name)}, ${esc(where(b)).toLowerCase()}</p>${warnFor(b.id).filter(w => w.stage === s.id).map(w => `<p class="fam-note" data-tone="late">${icon('warn')}<span>${esc(w.title)}. ${esc(w.text)}</span></p>`).join('')}<label class="howfar">How far is it?<output>${Math.round(s.done * 100)} %</output></label><input type="range" min="0" max="100" step="5" value="${Math.round(s.done * 100)}" data-far="${s.id}" aria-label="How far is ${esc(s.name)}"><div class="row"><button class="fam-btn" data-finish="${s.id}">Finished</button><button class="fam-btn" data-found="${b.id}">I found something</button><a class="fam-btn" href="#/crew/${c.id}/store/${s.id}">Ask the store${askedNow(c.id, s.id).length ? ` (${askedNow(c.id, s.id).length} open)` : ''}</a></div><form class="log" data-log="${s.id}" data-boat="${b.id}"><label class="fam-field">Hours of the crew today<input class="fam-input" name="hours" type="number" min="0.25" max="500" step="0.25" required inputmode="decimal"></label><button class="fam-btn">Save</button></form>${S.time.some(t => t.stage === s.id && t.day === S.today) ? `<p>Today: ${S.time.filter(t => t.stage === s.id && t.day === S.today).reduce((n, t) => n + t.hours, 0)} hours saved</p>` : ''}</section>`).join('') || '<p>No work today.</p>'}
     ${soon.length ? `<h2 style="margin:1.5rem 0 .5rem">Next</h2>${soon.map(([b, s]) => `<div class="job"><b>${esc(b.name)}</b><span>${P.say(s.start, {weekday: 'short', day: 'numeric', month: 'short'})}</span><small>${esc(s.name)}</small></div>`).join('')}` : ''}</div>`;
   $('#who').onchange = e => { location.hash = `#/crew/${e.target.value}`; };
 }
@@ -198,15 +202,15 @@ function owner(id) {
 /* Pages */
 export const label = b => { const w = warnFor(b.id).some(x => x.day <= S.today + 1); return w ? 'stop' : ''; };
 export function draw() {
-  const [page = 'plan', id, tab] = location.hash.replace(/^#\//, '').split('/').map(decodeURIComponent), here = page || 'plan', alone = here === 'crew' || here === 'owner' || here === 'bill' || here === 'book' && id !== 'office';
+  const [page = 'plan', id, tab, more] = location.hash.replace(/^#\//, '').split('/').map(decodeURIComponent), here = page || 'plan', alone = here === 'crew' || here === 'runner' || here === 'owner' || here === 'bill' || here === 'book' && id !== 'office';
   if (here !== 'crew') found = null;
   document.body.classList.toggle('alone', alone); $('#shell').toggleAttribute('data-rail', here === 'map'); main.toggleAttribute('data-full', here === 'plan');
   $$('#side a.fam-nav').forEach(a => { const p = a.hash.split('/')[1]; if (p === here || p === 'boats' && here === 'boat' || p === 'bookings' && here === 'book') a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('#mapPage').hidden = here !== 'map'; main.hidden = here === 'map'; $('#tip').hidden = true;
-  if (here === 'map') { main.innerHTML = ''; import('./map.js').then(m => m.openMap()); }
-  else ({plan, boats: jobs, bill: () => billPage(id), today, bookings, rules: rulesPage, book: () => bookPage(id), boat: () => jobPage(id, tab), crew: () => crewPage(id), owner: () => owner(id)}[here] ?? plan)();
-  const key = here + (id ?? ''); if (place !== null && place !== key) scrollTo(0, 0); place = key;
-  document.title = ({plan: 'Yard plan', boats: 'Jobs', bill: 'Bill', today: 'Today', map: 'Map', bookings: 'Bookings', book: 'Book a lift', rules: 'Yard rules', boat: boat(id)?.name, crew: 'My jobs', owner: 'Extra work'}[here] ?? 'Yard plan') + ' · Yardwright';
+  if (here === 'map') { main.innerHTML = ''; import('./map.js').then(m => m.openMap(id)); }
+  else ({plan, boats: jobs, bill: () => billPage(id), today, bookings, rules: rulesPage, book: () => bookPage(id), boat: () => jobPage(id, tab), crew: () => tab === 'store' && S.crews.some(c => c.id === id) ? askPage(id, more) : crewPage(id), store: () => storePage(id), runner: runnerPage, owner: () => owner(id)}[here] ?? plan)();
+  const key = here + (id ?? '') + (here === 'crew' ? tab ?? '' : ''); if (place !== null && place !== key) scrollTo(0, 0); place = key;
+  document.title = ({plan: 'Yard plan', boats: 'Jobs', bill: 'Bill', today: 'Today', map: 'Map', bookings: 'Bookings', book: 'Book a lift', rules: 'Yard rules', boat: boat(id)?.name, crew: tab === 'store' ? 'Ask the store' : 'My jobs', store: 'Store', runner: 'Deliveries', owner: 'Extra work'}[here] ?? 'Yard plan') + ' · Yardwright';
 }
 addEventListener('hashchange', () => { if (!location.hash.startsWith('#/plan')) { ask = null; from.boat = null; chosen = null; } draw(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#plan') && (ask || chosen || from.boat)) { ask = null; chosen = null; from.boat = null; draw(); } });

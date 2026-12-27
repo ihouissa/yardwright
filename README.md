@@ -30,6 +30,7 @@
 - **Yard plan.** All boats, stages, sheds, lifts and crews on one page, with a list of what needs a decision.
 - **What if a boat is late?** It shows which other boats move and which dates are missed. Nothing changes until you choose "Use this plan".
 - **Jobs.** Stages and tasks, permits, signatures, hours, orders, expected cost and bills for each boat.
+- **Store.** A crew asks for paint and materials on the phone, the store prepares them, a runner brings them, and the cost goes on that boat's job.
 - **Lift bookings.** Owners ask for a date, or book one, by the rules of the yard.
 - **Yard rules.** Lift days, lift sizes, crews, prices and what an owner must answer are settings, not code.
 - **Phone pages.** A crew reports progress, hours and "I found something". An owner says yes or no to extra work and its price.
@@ -46,6 +47,10 @@
     <td width="50%" valign="top"><img src="docs/pictures/job.webp" alt="One boat, one job"><br><b>One boat, one job.</b> Stages, extra work, hours, cost and bills.</td>
     <td width="50%" valign="top"><img src="docs/pictures/phone.webp" alt="On the phone"><br><b>On the phone.</b> Pages for the crew, the owner and the customer.</td>
   </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/pictures/store.webp" alt="The store with its requests"><br><b>The store.</b> What the crews ask for, what is ready, what is late and what runs low.</td>
+    <td width="50%" valign="top"><img src="docs/pictures/store-phone.webp" alt="Phone pages of the store"><br><b>Ask, bring, deliver.</b> The crew stays at the boat. The runner sees what to bring and where.</td>
+  </tr>
 </table>
 
 Everything in the pictures is made up: people, companies, sites and prices.
@@ -55,7 +60,7 @@ Everything in the pictures is made up: people, companies, sites and prices.
 **In development. This is a demo that you can use, not a finished product.**
 
 - It works in the browser with a made-up yard, 22 made-up boats and made-up prices. "Today" in the demo is always 9 February 2027.
-- There is **no server, no sign-in and no user accounts** yet. Everything that you change stays in your own browser. Two people cannot share one yard.
+- There is **no server, no sign-in and no user accounts** yet. Everything that you change stays in your own browser. Two people cannot share one yard. The Store has the same limit: the crew, the store and the runner are pages in one browser, so a request does not reach another phone.
 - No working yard has used it.
 
 ## Start it
@@ -70,7 +75,8 @@ Open **http://127.0.0.1:3260/app.html**, then:
 
 1. Click **What if a boat is late?** and look at the blue bars: this work moves.
 2. Click **Aurelia** in the plan to open the job, and look at **Costs**.
-3. Click **Map** and move the slider to a later day.
+3. Click **A painter**, then **Ask the store**, and send a request. Open **Store** to prepare it, and **A runner** to deliver it.
+4. Click **Map** and move the slider to a later day.
 
 **Start again**, in the menu on a computer, brings the first data back. The 3D viewer and its area editor are at http://127.0.0.1:3260/.
 
@@ -105,12 +111,13 @@ Do not put real customer data on a shared computer: anybody who uses the same br
 
 ## How it works
 
-Plain web pages without a build step. The planning rules and the money rules are two files with their own tests. Read [How it works](docs/how-it-works.md).
+Plain web pages without a build step. The rules for planning, money and the store are three files with their own tests. Read [How it works](docs/how-it-works.md).
 
 | Page | About |
 |---|---|
 | [Plan the yard](docs/plan.md) | The plan, warnings, "what if" |
 | [Jobs, costs and bills](docs/jobs.md) | One boat from start to bill |
+| [Store](docs/store.md) | Requests, stock, deliveries, returns |
 | [Lift bookings](docs/bookings.md) | Requests, free dates, the page for customers |
 | [Map](docs/map.md) | The 3D yard and its areas |
 | [Settings](docs/settings.md) | Every yard rule |
@@ -118,15 +125,16 @@ Plain web pages without a build step. The planning rules and the money rules are
 
 ## All Hands Build
 
-[All Hands Build](https://github.com/ihouissa/all-hands-build) is a family of five open-source apps for people who build things. They share one look, and each works alone.
+[All Hands Build](https://github.com/ihouissa/all-hands-build) is a family of six open-source apps for people who build things. They share one look, and each works alone.
 
 <table>
   <tr>
-    <td width="20%" align="center" valign="top"><img src="docs/brand/unclash.svg" width="56" height="56" alt=""><br><a href="https://github.com/ihouissa/unclash"><b>Unclash</b></a><br>Finds where the trades of a building clash, and helps you decide what to do</td>
-    <td width="20%" align="center" valign="top"><img src="docs/brand/barrow.svg" width="56" height="56" alt=""><br><a href="https://github.com/ihouissa/barrow"><b>Barrow</b></a><br>Notes, issues, news and chat for a building site</td>
-    <td width="20%" align="center" valign="top"><img src="docs/brand/yardwright.svg" width="56" height="56" alt=""><br><b>Yardwright</b><br>Plans the work of a boatyard</td>
-    <td width="20%" align="center" valign="top"><img src="docs/brand/vouch.svg" width="56" height="56" alt=""><br><a href="https://github.com/ihouissa/vouch"><b>Vouch</b></a><br>Shows what a building change does to drawings, quantities, cost and dates</td>
-    <td width="20%" align="center" valign="top"><img src="docs/brand/sitehand.svg" width="56" height="56" alt=""><br><a href="https://github.com/ihouissa/sitehand"><b>Sitehand</b></a><br>From the first visit to the last payment, for small trade businesses</td>
+    <td width="16%" align="center" valign="top"><img src="docs/brand/unclash.svg" width="56" height="56" alt=""><br><a href="https://github.com/ihouissa/unclash"><b>Unclash</b></a><br>Finds where the trades of a building clash, and helps you decide what to do</td>
+    <td width="16%" align="center" valign="top"><img src="docs/brand/barrow.svg" width="56" height="56" alt=""><br><a href="https://github.com/ihouissa/barrow"><b>Barrow</b></a><br>Notes, issues, news and chat for a building site</td>
+    <td width="16%" align="center" valign="top"><img src="docs/brand/yardwright.svg" width="56" height="56" alt=""><br><b>Yardwright</b><br>Plans the work of a boatyard</td>
+    <td width="16%" align="center" valign="top"><img src="docs/brand/vouch.svg" width="56" height="56" alt=""><br><a href="https://github.com/ihouissa/vouch"><b>Vouch</b></a><br>Shows what a building change does to drawings, quantities, cost and dates</td>
+    <td width="16%" align="center" valign="top"><img src="docs/brand/sitehand.svg" width="56" height="56" alt=""><br><a href="https://github.com/ihouissa/sitehand"><b>Sitehand</b></a><br>From the first visit to the last payment, for small trade businesses</td>
+    <td width="16%" align="center" valign="top"><img src="docs/brand/goodrepair.svg" width="56" height="56" alt=""><br><a href="https://github.com/ihouissa/goodrepair"><b>Goodrepair</b></a><br>Every room, its condition and its history, in one place</td>
   </tr>
 </table>
 
