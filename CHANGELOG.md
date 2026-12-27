@@ -2,6 +2,9 @@
 
 ## Next
 
+- Store: "Goods in" for quick deliveries. Scan, packs, batch, use-by date, shelf, next. A wrong entry has an Undo.
+- Store: import a list of things from a spreadsheet (CSV). You see what happens before it is saved.
+- Store: change a thing, or stop using it.
 - Store: scan a barcode with the camera, with a USB or Bluetooth scanner, or from a picture. One thing can have several codes, each with its own pack size. An unknown code asks if it is new or one you already have. Print QR labels for things and shelves.
 - Store: each thing has its own page.
 - New: the Store. A crew asks for paint and materials on the phone, the store prepares them, a runner delivers them, and the cost goes on the right boat and stage. With stock, returns, part deliveries and a history.

@@ -39,7 +39,7 @@ function myOrder(o) {
 const tail = (l, i) => [l.got && (St.kept(l) || !l.back) && `${St.amount(i, l.got)} delivered`, l.back && `${St.amount(i, l.back)} returned`, l.out && `${St.amount(i, l.out)} on its way to you`, St.missing(l) && `${St.amount(i, St.missing(l))} comes later`, l.no && `${St.amount(i, l.no)} will not come`].filter(Boolean).join(', ');
 const crewHere = () => $('.ask')?.dataset.crew;
 function hits() {
-  const id = crewHere(), b = basket(id), often = S.store.items.filter(i => i.crews.includes(id)), text = b.text.trim(), found = text ? St.search(S.store.items, text) : b.all || !often.length ? S.store.items : often, list = text ? found.slice(0, 8) : found;
+  const id = crewHere(), b = basket(id), things = S.store.items.filter(i => !i.off), often = things.filter(i => i.crews.includes(id)), text = b.text.trim(), found = text ? St.search(things, text) : b.all || !often.length ? things : often, list = text ? found.slice(0, 8) : found;
   $('#hits').innerHTML = `${text ? '' : `<p class="fam-soft fam-small">${b.all || !often.length ? 'Everything in the store' : 'Your crew often asks for'}</p>`}<ul class="fam-list pickup">${list.map(i => { const n = b.lines[i.id], f = Math.max(0, St.free(S, i)); return `<li><span><b>${esc(i.name)}</b><small class="${f ? '' : 'bad'}">${f ? `${St.amount(i, f)} free` : 'None free now'}</small></span>${n == null ? `<button type="button" class="fam-btn" data-shop="add" data-id="${i.id}" aria-label="Add ${esc(i.name)}">${icon('plus')}Add</button>` : `<span class="fam-state">${icon('check')}${St.amount(i, n)}</span>`}</li>`; }).join('') || '<li><span>The store does not have this. Try another word, or call the store.</span></li>'}</ul>${text || b.all || !often.length ? '' : '<button type="button" class="fam-btn" data-shop="all">Show everything</button>'}`;
 }
 function drawBasket() {
@@ -51,6 +51,7 @@ function drawBasket() {
 // A code on the crew's page: the thing goes on the list. A name with Enter only searches.
 onScan('#ask', (text, typed) => {
   const r = look(S, text), b = basket(crewHere());
+  if (r.kind === 'thing' && r.item.off) return toast(`The store does not have ${r.item.name} any more.`);
   if (r.kind === 'thing') { b.text = ''; $('#ask').find.value = ''; b.lines[r.item.id] ??= 1; hits(); drawBasket(); focus(`[data-basket="${r.item.id}"]`); toast(`${r.item.name} is on your list.`); }
   else if (!typed || /^[\d-]{6,}$/.test(text.trim())) toast('The store does not know this code. Type the name.');
 });
@@ -63,6 +64,7 @@ export function storePage(tab = '', id = '') {
   const page = stockPages[tab], q = St.queue(S), low = St.lowItems(S), late = q.filter(o => St.isLate(S, o)), at = page ? page.tab : '';
   main.innerHTML = `<header class="fam-head"><div><h1>Store</h1><p class="fam-soft sub">${plural(q.length, 'open request')}${late.length ? `, ${late.length} late` : ''}. ${low.length ? `${plural(low.length, 'thing runs', 'things run')} low.` : 'Nothing runs low.'}</p></div><label class="who"><span>You are</span><select class="fam-input" data-shopch="me">${options(S.store.people.keepers.map(k => [k, k]), keeper())}</select></label></header>
     <div class="tabbar"><nav class="fam-seg tabs2" aria-label="Store">${TABS.map(([t, n]) => `<a href="#/store${t ? '/' + t : ''}"${t === at ? ' aria-current="page" data-active' : ''}>${n}</a>`).join('')}</nav></div><div class="wrap shop">${page ? page.html(id) : requests(q)}</div>`;
+  const nav = $('.tabs2'), now = nav.querySelector('[data-active]'); if (now) nav.scrollLeft = now.offsetLeft - nav.offsetLeft - (nav.clientWidth - now.offsetWidth) / 2; // on a phone: the open tab is in view
   page?.then?.(id);
 }
 function requests(q) {

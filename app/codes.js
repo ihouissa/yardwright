@@ -7,7 +7,9 @@ export const tidyCode = text => String(text ?? '').replace(AIM, '').replace(/[\x
 export const labelOf = (kind, id) => `YW:${kind === 'shelf' ? 'S' : 'T'}:${id}`;
 export function ours(text) { const m = /^YW:([TS]):(.+)$/i.exec(tidyCode(text)); return m && {kind: m[1].toUpperCase() === 'S' ? 'shelf' : 'thing', id: m[2]}; }
 // The same product number can come with or without zeros in front: 12 digits from one scanner, 13 or 14 from another.
-export const same = code => { const c = tidyCode(code); return /^(\d{8}|\d{12,14})$/.test(c) ? c.padStart(14, '0') : c.replace(/\s+/g, '').toUpperCase(); };
+// Remembers what it worked out, so that a long list stays quick.
+export const memo = fn => { const known = new Map(); return t => { let v = known.get(t); if (v === undefined) { if (known.size > 2e4) known.clear(); known.set(t, v = fn(t)); } return v; }; };
+export const same = memo(code => { const c = tidyCode(code); return /^(\d{8}|\d{12,14})$/.test(c) ? c.padStart(14, '0') : c.replace(/\s+/g, '').toUpperCase(); });
 export function goodNumber(n) { if (!/^(\d{8}|\d{12,14})$/.test(n)) return false; const d = [...n.padStart(14, '0')].map(Number); return d.reduce((t, x, i) => t + x * (i % 2 ? 1 : 3), 0) % 10 === 0; }
 
 const iso = t => { // YYMMDD. Day 00 means the last day of the month.
