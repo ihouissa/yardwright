@@ -3,7 +3,7 @@ import * as St from './store.js';
 import {find as look, labelOf} from './codes.js';
 import {GROUPS} from './demo-store.js';
 import {S, draw, toast, esc, icon, money, plural, day} from './app.js';
-import {options, cents, step, keeper, focus} from './shop.js';
+import {options, cents, step, keeper, focus, date, lotSay} from './shop.js';
 import * as Sh from './sheet.js';
 import {scanButton, onScan, qr} from './scan.js';
 import * as P from './plan.js';
@@ -14,18 +14,18 @@ const field = (label, name, more = '', wide = '') => `<label class="fam-field${w
 const back = () => `<a class="parent" href="#/store/stock">${icon('back')}Stock</a>`;
 
 /* Stock */
-const used = () => S.store.items.filter(i => !i.off), date = iso => iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString('en-NZ', {timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric'}) : '';
+const used = () => S.store.items.filter(i => !i.off);
 let find = '', onlyLow = false, gone = false, shelf = '', which = '', shown = 60;
 function stock() {
-  const low = St.lowItems(S), value = S.store.items.reduce((n, i) => n + i.stock * i.cost, 0);
-  return `<div class="tools2"><div class="scan"><label class="search"><span class="fam-hide">Find a thing, or scan its code</span>${icon('find')}<input class="fam-input" type="search" data-scan data-stockin="find" value="${esc(find)}" placeholder="Name or code" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>${scanButton()}</div><label class="tick fam-option"><input class="fam-check" type="checkbox" data-stockch="low"${onlyLow ? ' checked' : ''}>Only what runs low (${low.length})</label>${S.store.items.some(i => i.off) ? `<label class="tick fam-option"><input class="fam-check" type="checkbox" data-stockch="gone"${gone ? ' checked' : ''}>Not used any more</label>` : ''}<p class="fam-soft fam-small how">On the shelves: ${money(value)}</p><span class="atend two2"><a class="fam-btn" href="#/store/import">Import a list</a><a class="fam-btn" href="#/store/new">${icon('plus')}New thing</a></span></div>
+  const low = St.lowItems(S), dates = St.useSoon(S), value = S.store.items.reduce((n, i) => n + i.stock * i.cost, 0);
+  return `<div class="tools2"><div class="scan"><label class="search"><span class="fam-hide">Find a thing, or scan its code</span>${icon('find')}<input class="fam-input" type="search" data-scan data-stockin="find" value="${esc(find)}" placeholder="Name or code" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>${scanButton()}</div><label class="tick fam-option"><input class="fam-check" type="checkbox" data-stockch="low"${onlyLow ? ' checked' : ''}>Only what runs low (${low.length})</label>${S.store.items.some(i => i.off) ? `<label class="tick fam-option"><input class="fam-check" type="checkbox" data-stockch="gone"${gone ? ' checked' : ''}>Not used any more</label>` : ''}${dates.length ? `<a href="#/store/dates">Use soon or out of date (${dates.length})</a>` : ''}<p class="fam-soft fam-small how">On the shelves: ${money(value)}</p><span class="atend two2"><a class="fam-btn" href="#/store/import">Import a list</a><a class="fam-btn" href="#/store/new">${icon('plus')}New thing</a></span></div>
     <div id="shelfNow">${shelfNow()}</div><div class="fam-scroll"><table class="fam-table table stock"><thead><tr><th>Thing</th><th class="hide">Shelf</th><th class="num">There</th><th class="num hide">Asked for</th><th class="num hide">Low at</th><th class="num hide">Price</th><th>State</th></tr></thead><tbody id="rows">${rows()}</tbody></table></div>`;
 }
 const shelfNow = () => shelf ? `<p class="now">Shelf ${esc(shelf)} <button class="fam-btn" data-stock="noshelf">${icon('close')}Show all shelves</button></p>` : '';
-const mark = (i, w = St.wanted(S, i.id)) => i.off ? '<span class="fam-state" data-tone="done">Not used any more</span>' : w > i.stock ? `<span class="fam-state" data-tone="late">${icon('warn')}${St.amount(i, w - i.stock)} short</span>` : St.isLow(S, i) ? `<span class="fam-state" data-tone="soon">${icon('warn')}Low</span>` : `<span class="fam-state" data-tone="done">${icon('check')}Enough</span>`;
+const mark = (i, w = St.wanted(S, i.id)) => i.off ? '<span class="fam-state" data-tone="done">Not used any more</span>' : w > St.usableStock(S, i) ? `<span class="fam-state" data-tone="late">${icon('warn')}${St.amount(i, w - St.usableStock(S, i))} short</span>` : St.isLow(S, i) ? `<span class="fam-state" data-tone="soon">${icon('warn')}Low</span>` : `<span class="fam-state" data-tone="done">${icon('check')}Enough</span>`;
 function rows() {
   const list = St.search(S.store.items, find).filter(i => !!i.off === gone && (!onlyLow || St.isLow(S, i)) && (!shelf || i.shelf === shelf));
-  return list.map(i => { const w = St.wanted(S, i.id); return `<tr><td>${link(i)}<small>${esc(i.group)}</small></td><td class="hide">${esc(i.shelf)}</td><td class="num">${St.amount(i, i.stock)}</td><td class="num hide">${w ? St.amount(i, w) : ''}</td><td class="num hide">${num(i.low)}</td><td class="num hide">${cents(i.cost)}</td><td>${mark(i, w)}</td></tr>`; }).join('') || `<tr><td colspan="7">${find ? 'Nothing found. Try another word, or scan the code.' : 'Nothing runs low.'}</td></tr>`;
+  return list.map(i => { const w = St.wanted(S, i.id); return `<tr><td>${link(i)}<small>${esc(i.group)}</small></td><td class="hide">${esc(i.shelf)}</td><td class="num">${St.amount(i, i.stock)}${St.stopped(S, i) ? `<small class="bad">${St.amount(i, St.stopped(S, i))} out of date</small>` : ''}</td><td class="num hide">${w ? St.amount(i, w) : ''}</td><td class="num hide">${num(i.low)}</td><td class="num hide">${cents(i.cost)}</td><td>${mark(i, w)}</td></tr>`; }).join('') || `<tr><td colspan="7">${find ? 'Nothing found. Try another word, or scan the code.' : 'Nothing runs low.'}</td></tr>`;
 }
 const refresh = () => { if ($('#rows')) { $('#rows').innerHTML = rows(); $('#shelfNow').innerHTML = shelfNow(); } };
 
@@ -36,9 +36,10 @@ function thing(id) {
   const i = item(id); if (!i) return `${back()}<p>The store does not have this.</p>`;
   const w = St.wanted(S, i.id), u = esc(i.unit), lots = St.lotsOf(S, i.id), free = St.loose(S, i), moves = S.store.moves.filter(m => m.item === i.id).toReversed().slice(0, 5);
   return `${back()}<h2 class="name">${esc(i.name)}</h2><p class="fam-soft">${esc(i.group)}${i.shelf ? `. Shelf ${esc(i.shelf)}` : ''}</p>
-    ${facts([['On the shelf', St.amount(i, i.stock), ''], ['Asked for', w ? St.amount(i, w) : 'Nothing'], ['Price for one', cents(i.cost)], ['State', mark(i, w), `Low at ${num(i.low)}`]])}
+    ${facts([['On the shelf', St.amount(i, i.stock), St.stopped(S, i) ? `${St.amount(i, St.stopped(S, i))} is out of date` : ''], ['Asked for', w ? St.amount(i, w) : 'Nothing'], ['Price for one', cents(i.cost)], ['State', mark(i, w), `Low at ${num(i.low)}`]])}
     ${i.off ? `<p class="fam-note"><span>The yard does not use this any more.</span> <button class="fam-btn" data-stock="again" data-id="${i.id}">Use it again</button></p>` : `<div class="row"><a class="fam-btn" data-kind="main" href="#/store/in/${i.id}">Goods received</a><a class="fam-btn" href="#/store/labels/${i.id}">${icon('print')}Print a label</a></div>`}
-    ${lots.length ? `<h2>Batches</h2><table class="fam-table table codes"><thead><tr><th>Batch</th><th>Use by</th><th class="num">There</th></tr></thead><tbody>${lots.map(b => `<tr><td>${esc(b.batch || 'No number')}</td><td>${date(b.use) || 'No date'}</td><td class="num">${St.amount(i, b.qty)}</td></tr>`).join('')}${free ? `<tr><td>No batch</td><td></td><td class="num">${St.amount(i, free)}</td></tr>` : ''}</tbody></table>` : ''}
+    ${lots.length ? `<h2>Batches</h2><p class="fam-soft fam-small how">The first date is used first.</p><table class="fam-table table codes"><thead><tr><th>Batch</th><th>Use by</th><th class="num">There</th></tr></thead><tbody>${lots.map(b => `<tr><td>${esc(b.batch || 'No number')}</td><td>${dateMark(b)}${b.ok ? `<small>Checked by ${esc(b.ok.by)}: ${esc(b.ok.why)}. The date was ${date(b.use) || 'not known'}.</small>` : ''}</td><td class="num">${St.amount(i, b.qty)}</td></tr>`).join('')}${free ? `<tr><td>No batch</td><td></td><td class="num">${St.amount(i, free)}</td></tr>` : ''}</tbody></table>` : ''}
+    ${lots.filter(b => St.expired(S, b)).map(check).join('')}${gave(i)}
     <div class="three">
       <form class="fields" data-stockform="correct" data-id="${i.id}"><h3>Correct the count</h3>${lots.length ? `<label class="fam-field wide">Batch<select class="fam-input" name="lot" data-stockch="lot">${lots.map(b => `<option value="${b.id}" data-n="${b.qty}">${esc(b.batch || 'No number')}${b.use ? `, use by ${date(b.use)}` : ''}</option>`).join('')}<option value="" data-n="${free}">No batch</option></select></label>` : ''}${number(`There now, ${u}`, 'n', lots.length ? lots[0].qty : i.stock, 'required max="99999"')}${field('Why', 'why', 'list="reasons" required maxlength="120"')}<datalist id="reasons">${St.REASONS.map(r => `<option value="${r}">`).join('')}</datalist><button class="fam-btn">Correct it</button></form>
       <form class="fields" data-stockform="low" data-id="${i.id}"><h3>Warn me</h3>${number(`Low at, ${u}`, 'n', i.low, 'required')}<button class="fam-btn">Save</button></form>
@@ -57,7 +58,6 @@ function goodsIn(id) {
     ${i && !i.off ? `<form class="fields goods" data-stockform="in" data-id="${i.id}"><h2 class="name">${link(i)} <small class="fam-soft" id="sum"></small></h2>${number('Packs', 'packs', coming.packs, 'required step="1" min="1"')}${number(`In one pack, ${esc(i.unit)}`, 'size', coming.size, `required min="${i.step}" step="${i.step}"`)}${field('Batch', 'batch', `maxlength="40" value="${esc(coming.batch)}" autocapitalize="characters"`)}${field(i.dated ? 'Use by' : 'Use by, if it has one', 'use', `type="date" value="${esc(coming.use ?? '')}"${i.dated ? ' required' : ''}`)}${field('Shelf', 'shelf', `maxlength="12" value="${esc(i.shelf)}"`)}${number(`Price for one ${esc(i.unit)}, $`, 'cost', i.cost, 'required step="0.01" max="100000"')}${field('From', 'from', `maxlength="60" value="${esc(coming.from)}"`)}<button class="fam-btn" data-kind="main">Put on the shelf</button><a class="fam-btn" data-kind="quiet" href="#/store/in">Leave it</a></form>` : '<p class="fam-soft">Scan the same pack again to add one more. Scan a shelf label to choose the shelf.</p>'}
     <h2>Received today</h2>${today.length ? `<div class="fam-scroll"><table class="fam-table table moves"><tbody>${today.map(m => { const x = item(m.item), b = m.lot && St.lotOf(S, m.lot); return `<tr><td>${link(x)}${b ? `<small>${lotSay(b)}</small>` : ''}</td><td class="num">${m.qty > 0 ? '+' : '−'}${St.amount(x, Math.abs(m.qty))}</td><td>${esc(m.why)}</td><td class="num">${St.wasReceived(m) ? `<button class="fam-btn" data-kind="quiet" data-stock="undo" data-id="${m.id}" aria-label="Undo ${esc(x.name)}">Undo</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p>Nothing yet.</p>'}`;
 }
-const lotSay = b => [b.batch && `Batch ${esc(b.batch)}`, b.use && `use by ${date(b.use)}`].filter(Boolean).join(', ').replace(/^u/, 'U');
 function sum() { const f = $('.goods'); if (!f) return; const i = item(f.dataset.id), n = +f.packs.value * +f.size.value; $('#sum').textContent = n > 0 ? `${St.amount(i, n)} in all` : ''; Object.assign(coming, {packs: +f.packs.value, size: +f.size.value, batch: f.batch.value, use: f.use.value, from: f.from.value}); }
 
 /* A list from a spreadsheet */
@@ -78,6 +78,15 @@ function openSheet(text) {
 }
 async function fileText(file) { // UTF-8, or the older Windows letters that some spreadsheets still write
   const b = new Uint8Array(await file.arrayBuffer()); if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b); try { return new TextDecoder('utf-8', {fatal: true}).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); }
+}
+
+/* Use-by dates */
+const dateMark = b => { const d = St.daysLeft(S, b), t = date(St.goodUntil(b)); return d < 0 ? `<span class="fam-state" data-tone="late">${icon('warn')}Out of date since ${t}</span>` : d <= S.store.rules.soon ? `<span class="fam-state" data-tone="soon">${icon('clock')}Use soon: ${t}</span>` : t || 'No date'; };
+const check = b => `<form class="fields check" data-stockform="ok" data-id="${b.id}"><p class="how"><b>${esc(item(b.item).name)}, ${esc(b.batch ? 'batch ' + b.batch : 'no batch number')}</b> is out of date. Nobody can take it. If a person checked it, for example with the maker, say so here.</p>${field('Good until', 'until', `type="date" required min="${St.todayOf(S)}"`)}${field('Why is it OK?', 'why', 'required maxlength="120"', ' wide')}<button class="fam-btn">It is checked</button><button type="button" class="fam-btn" data-kind="quiet" data-stock="bin" data-id="${b.id}">Throw it away</button></form>`;
+const gave = i => { const all = S.store.lots.filter(b => b.item === i.id).flatMap(b => St.wentTo(S, b.id).map(x => ({b, ...x}))); return all.length ? `<h2>Which boat got which batch</h2><table class="fam-table table codes"><tbody>${all.slice(-20).toReversed().map(({b, order: o, qty}) => `<tr><td><a href="#/boat/${o.boat}/costs">${esc(P.boatOf(S, o.boat).name)}</a><small>Request ${o.id}, ${day(o.day)}</small></td><td>${lotSay(b)}</td><td class="num">${St.amount(i, qty)}</td></tr>`).join('')}</tbody></table>` : ''; };
+function dates() {
+  const list = St.useSoon(S), old = list.filter(b => St.expired(S, b)), soon = list.filter(b => !St.expired(S, b)), row = b => { const i = item(b.item); return `<tr><td>${link(i)}<small>${esc(b.batch ? 'Batch ' + b.batch : 'No batch number')}${i.shelf ? `, shelf ${esc(i.shelf)}` : ''}</small></td><td>${dateMark(b)}</td><td class="num">${St.amount(i, b.qty)}</td></tr>`; };
+  return `${back()}<h2 class="name">Use-by dates</h2>${old.length ? `<h2>Out of date</h2>${old.map(check).join('')}` : ''}<h2>Use in the next ${S.store.rules.soon} days</h2>${soon.length ? `<table class="fam-table table codes"><tbody>${soon.map(row).join('')}</tbody></table>` : '<p>Nothing.</p>'}<p class="fam-soft fam-small how">You can change the number of days in the <a href="#/rules">Yard rules</a>.</p>`;
 }
 
 /* A code that nobody knows, or a new thing without a code */
@@ -104,12 +113,12 @@ async function drawCodes() { // the maker of QR codes loads only here
 }
 
 /* History */
-const moveRow = (m, one) => { const i = item(m.item), o = m.order && St.orderOf(S, m.order); return `<tr><td>${day(m.day)}</td>${one === true ? '' : `<td>${link(i)}</td>`}<td class="num">${m.qty > 0 ? '+' : '−'}${St.amount(i, Math.abs(m.qty))}</td><td>${esc(m.why)}${m.lot ? `<small>${lotSay(St.lotOf(S, m.lot))}</small>` : ''}<small class="onphone">${esc(m.by)}</small>${o ? `<small>Request ${o.id}, <a href="#/boat/${o.boat}/costs">${esc(P.boatOf(S, o.boat).name)}</a></small>` : ''}</td><td class="hide">${esc(m.by)}</td></tr>`; };
+const moveRow = (m, one) => { const i = item(m.item), o = m.order && St.orderOf(S, m.order); return `<tr><td>${day(m.day)}</td>${one === true ? '' : `<td>${link(i)}</td>`}<td class="num">${m.qty ? `${m.qty > 0 ? '+' : '−'}${St.amount(i, Math.abs(m.qty))}` : ''}</td><td>${esc(m.why.replace(/20\d\d-\d\d-\d\d/, d => date(d)))}${m.lot ? `<small>${lotSay(St.lotOf(S, m.lot))}</small>` : ''}<small class="onphone">${esc(m.by)}</small>${o ? `<small>Request ${o.id}, <a href="#/boat/${o.boat}/costs">${esc(P.boatOf(S, o.boat).name)}</a></small>` : ''}</td><td class="hide">${esc(m.by)}</td></tr>`; };
 function history() {
   const list = S.store.moves.filter(m => !which || m.item === which).toReversed();
   return `<div class="tools2"><label class="fam-field">Thing<select class="fam-input" data-stockch="which">${options([['', 'Everything'], ...S.store.items.map(i => [i.id, i.name])], which)}</select></label></div><div class="fam-scroll"><table class="fam-table table moves"><thead><tr><th>Day</th><th>Thing</th><th class="num">Change</th><th>Why</th><th class="hide">Who</th></tr></thead><tbody>${list.slice(0, shown).map(m => moveRow(m)).join('')}</tbody></table></div>${list.length > shown ? '<div class="row"><button class="fam-btn" data-stock="older">Show older ones</button></div>' : ''}`;
 }
-export const stockPages = {stock: {tab: 'stock', html: stock}, thing: {tab: 'stock', html: thing}, new: {tab: 'stock', html: fresh}, in: {tab: 'in', html: goodsIn, then: sum}, import: {tab: 'stock', html: lists}, labels: {tab: 'labels', html: labels, then: drawCodes}, history: {tab: 'history', html: history}};
+export const stockPages = {stock: {tab: 'stock', html: stock}, thing: {tab: 'stock', html: thing}, new: {tab: 'stock', html: fresh}, in: {tab: 'in', html: goodsIn, then: sum}, import: {tab: 'stock', html: lists}, dates: {tab: 'stock', html: dates}, labels: {tab: 'labels', html: labels, then: drawCodes}, history: {tab: 'history', html: history}};
 
 /* What a code does on these pages */
 onScan('.shop', (text, typed) => {
@@ -136,6 +145,7 @@ onScan('.shop', (text, typed) => {
 main.addEventListener('click', e => {
   const t = e.target.closest('[data-stock]'); if (!t) return; const {id, stock: what, code} = t.dataset;
   ({noshelf: () => { shelf = ''; refresh(); focus('[data-scan]'); }, log: () => { which = id; location.hash = '#/store/history'; }, older: () => { shown += 60; draw(); }, print: () => print(), undo: () => step(s => St.undo(s, id, keeper()), 'It is off the shelf again.'), off: () => step(s => St.retire(s, id), 'It is not in the lists any more. Its history stays.'), again: () => step(s => St.retire(s, id, false), 'It is in the lists again.'),
+    bin: () => step(s => St.correct(s, St.lotOf(s, id).item, 0, 'Too old', keeper(), +id), 'It is off the shelf. The history says "Too old".'),
     nosheet: () => { sheet = null; draw(); }, example: () => { const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(new Blob([Sh.EXAMPLE], {type: 'text/csv'})), download: 'store-list.csv'}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); },
     bring: () => { const list = Sh.check(S, sheet.rows, sheet.cols), n = list.filter(r => ['new', 'code', 'more'].includes(r.say)).length; if (step(s => Sh.bring(s, list, keeper()), `${plural(n, 'row')} added.`)) { sheet = null; location.hash = '#/store/stock'; } }, nocode: () => step(s => St.dropCode(s, id, code), 'The code is removed.')})[what]?.();
 });
@@ -152,8 +162,9 @@ main.addEventListener('submit', e => {
   ({
     in: () => {
       const n = Math.round(+v.packs * +v.size * 1000) / 1000, sh = v.shelf.trim().toUpperCase();
-      if (step(s => { s = St.receive(s, id, n, keeper(), +v.cost, v.from, {batch: v.batch, use: v.use}); return sh && sh !== it.shelf ? St.setShelf(s, id, sh) : s; }, `${it.name}: ${St.amount(it, n)} more on the shelf.`)) { coming = {from: v.from}; location.hash = '#/store/in'; setTimeout(() => focus('[data-scan]'), 60); }
+      if (step(s => { s = St.receive(s, id, n, keeper(), +v.cost, v.from, {batch: v.batch, use: v.use}); return sh && sh !== it.shelf ? St.setShelf(s, id, sh) : s; }, `${it.name}: ${St.amount(it, n)} more on the shelf.${v.use && v.use < St.todayOf(S) ? ' It is out of date, so nobody can take it.' : ''}`)) { coming = {from: v.from}; location.hash = '#/store/in'; setTimeout(() => focus('[data-scan]'), 60); }
     },
+    ok: () => step(s => St.okLot(s, id, v.until, v.why, keeper()), 'It can be used again.'),
     paste: () => openSheet(v.text),
     change: () => step(s => St.change(s, id, {...v, dated: 'dated' in v}), 'Saved.'),
     correct: () => step(s => St.correct(s, id, +v.n, v.why, keeper(), v.lot === undefined ? undefined : v.lot ? +v.lot : null), `${it.name}: the count is corrected.`),

@@ -2,7 +2,7 @@
 // Every function that changes something gets a state and gives a new one. If a step is not allowed it throws an Error with words for the person.
 //   item:    {id, name, group, unit, step, shelf, stock, low, cost, words, crews, codes, dated, off}       stock = what is on the shelf now; dated = it needs a use-by date; off = not used any more
 //   request: {id, boat, stage, crew, day, need, now, note, state, runner, lines, log}   state: waiting, picking, ready, out, done, cancelled
-//   batch:   {id, item, batch, use, qty, day}   a part of the stock of an item with its own batch number or use-by date (2028-03-31). What is in no batch is "loose"
+//   batch:   {id, item, batch, use, qty, day, ok}   a part of the stock of an item with its own batch number or use-by date (2028-03-31). What is in no batch is "loose". ok = {until, day, by, why}: a person checked it after its date
 //   line:    {item, ask, out, got, back, no, cost, from}   from = the same amounts for each batch: [{lot, out, got, back}], lot null = loose; out = taken from the shelf, not delivered yet; got = delivered; back = returned; no = will not come
 //   code:    {code, size, note}   a barcode on a thing; size = how much is in that pack, in the unit of the thing (null = not known)
 //   move:    {id, item, day, by, qty, why, order, lot}    every change of stock. The stock of an item is always the sum of its moves
@@ -21,7 +21,7 @@ export const isLate = (state, o) => isOpen(o) && o.need < state.today;
 export const kept = l => tidy(l.got - l.back); // what stays on the boat
 // How much of an item the open requests still want, and how much is free after that.
 export const wanted = (state, id) => tidy(state.store.orders.filter(isOpen).reduce((n, o) => n + o.lines.filter(l => l.item === id).reduce((m, l) => m + missing(l), 0), 0));
-export const free = (state, item) => tidy(item.stock - wanted(state, item.id));
+export const free = (state, item) => tidy(usableStock(state, item) - wanted(state, item.id));
 export const isLow = (state, item) => !item.off && free(state, item) <= item.low;
 export const lowItems = state => state.store.items.filter(i => isLow(state, i)).sort((a, b) => free(state, a) - a.low - (free(state, b) - b.low));
 // The work of the store in its order: late first, then "now", then by the day it is needed.
@@ -29,16 +29,25 @@ export const queue = state => state.store.orders.filter(isOpen).sort((a, b) => i
 
 // A store that was saved by an older version: what is new is added, what was there stays as it is.
 export function upgrade(store) {
-  for (const i of store.items) i.codes ??= []; store.lots ??= [];
+  for (const i of store.items) i.codes ??= []; store.lots ??= []; store.rules = {soon: 30, ...store.rules};
   for (const o of store.orders) for (const l of o.lines) l.from ??= l.out || l.got ? [{lot: null, out: l.out, got: l.got, back: l.back}] : [];
   return store;
 }
 export const todayOf = state => dateOf(state.today).toISOString().slice(0, 10);
 export const lotOf = (state, id) => state.store.lots.find(b => b.id === +id);
-export const lotsOf = (state, id) => state.store.lots.filter(b => b.item === id && b.qty > 0).sort((a, b) => (a.use ?? '9999').localeCompare(b.use ?? '9999') || a.id - b.id);
+// The last day that a batch can be used: its use-by date, or the new date from the person who checked it.
+export const goodUntil = b => b.ok?.until ?? b.use;
+export const expired = (state, b) => !!goodUntil(b) && goodUntil(b) < todayOf(state);
+export const daysLeft = (state, b) => goodUntil(b) ? Math.round((Date.parse(goodUntil(b)) - Date.parse(todayOf(state))) / 864e5) : Infinity;
+const soonest = (a, b) => (goodUntil(a) ?? '9999').localeCompare(goodUntil(b) ?? '9999') || a.id - b.id;
+export const stopped = (state, item) => tidy(state.store.lots.filter(b => b.item === item.id && expired(state, b)).reduce((n, b) => n + b.qty, 0));
+export const usableStock = (state, item) => tidy(item.stock - stopped(state, item));
+// Batches that are out of date or must be used soon, the oldest first.
+export const useSoon = state => state.store.lots.filter(b => b.qty > 0 && daysLeft(state, b) <= state.store.rules.soon).sort(soonest);
+export const lotsOf = (state, id) => state.store.lots.filter(b => b.item === id && b.qty > 0).sort(soonest);
 export const loose = (state, item) => tidy(item.stock - state.store.lots.filter(b => b.item === item.id).reduce((n, b) => n + b.qty, 0));
-// Where the stock of an item is, in the order to use it: the first use-by date first, what has no date last. [{lot, qty}]
-export const sources = (state, item) => [...lotsOf(state, item.id).map(b => ({lot: b.id, qty: b.qty})), {lot: null, qty: loose(state, item)}].filter(x => x.qty > 0);
+// Where the stock of an item is, in the order to use it: the first use-by date first, what has no date last. What is out of date is not in it. [{lot, qty}]
+export const sources = (state, item) => [...lotsOf(state, item.id).filter(b => !expired(state, b)).map(b => ({lot: b.id, qty: b.qty})), {lot: null, qty: loose(state, item)}].filter(x => x.qty > 0);
 // Which batches give n: [{lot, qty}]. It can give less than n if there is not enough.
 export function plan(state, item, n) { const out = []; for (const s of sources(state, item)) { const q = tidy(Math.min(s.qty, n)); if (q > 0) out.push({lot: s.lot, qty: q}); n = tidy(n - q); } return out; }
 export const shelves = state => [...new Set(state.store.items.filter(i => !i.off).map(i => i.shelf).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en', {numeric: true}));
@@ -62,12 +71,14 @@ function charge(state, o) {
   for (const l of o.lines) {
     const key = `${o.id}:${l.item}`, item = itemOf(state, l.item), n = kept(l), at = state.costs.findIndex(c => c.store === key);
     if (!n) { if (at >= 0) state.costs.splice(at, 1); continue; }
-    const now = {name: `${item.name}, ${amount(item, n)}`, amount: cents(n * l.cost)};
+    const now = {name: `${item.name}, ${amount(item, n)}`, amount: cents(n * l.cost)}, batches = l.from.filter(f => f.lot && f.got > f.back).map(f => { const b = lotOf(state, f.lot); return {batch: b.batch, use: b.use}; });
+    if (batches.length) now.batches = batches; else if (at >= 0) delete state.costs[at].batches;
     if (at >= 0) Object.assign(state.costs[at], now);
     else state.costs.push({id: last(state.costs), boat: o.boat, stage: o.stage, kind: 'material', from: 'Yard store', state: 'invoiced', day: state.today, due: null, store: key, ...now});
   }
 }
 export const lotName = b => b.batch ? `batch ${b.batch}` : `the batch for ${b.use}`;
+const inDate = (state, item, lot) => { const b = lot && lotOf(state, lot); if (b && expired(state, b)) stop(`${item.name}, ${lotName(b)}: out of date. Somebody must check it first.`); };
 const usable = (state, id) => { const i = itemOf(state, id) ?? stop('The store does not have this.'); if (i.off) stop(`${i.name} is not used any more.`); return i; };
 // What a person gave for one line: a number (the app chooses the batches), or {batch id: amount}, with "" for loose. Gives [{lot, qty}].
 const total = given => typeof given === 'object' && given ? tidy(Object.values(given).reduce((n, q) => n + (+q || 0), 0)) : +(given ?? 0);
@@ -94,7 +105,8 @@ export function ready(state, id, picked, by, rest = true) {
       const item = itemOf(s, l.item), n = total(picked[l.item]);
       if (n) {
         good(item, n); if (n > missing(l)) stop(`They asked for ${amount(item, missing(l))} of ${item.name}.`);
-        const parts = typeof picked[l.item] === 'object' ? byLot(picked[l.item]) : plan(s, item, n); if (tidy(parts.reduce((m, p) => m + p.qty, 0)) < n) stop(`Only ${amount(item, item.stock)} of ${item.name} on the shelf.`);
+        const parts = typeof picked[l.item] === 'object' ? byLot(picked[l.item]) : plan(s, item, n); const old = stopped(s, item); if (tidy(parts.reduce((m, p) => m + p.qty, 0)) < n) stop(old ? `Only ${amount(item, usableStock(s, item))} of ${item.name} can be used. ${amount(item, old)} is out of date.` : `Only ${amount(item, item.stock)} of ${item.name} on the shelf.`);
+        for (const p of parts) inDate(s, item, p.lot);
         for (const p of parts) { good(item, p.qty); move(s, l.item, -p.qty, by, 'Picked', o.id, p.lot); entry(l, p.lot).out = tidy(entry(l, p.lot).out + p.qty); }
         l.out = tidy(l.out + n); l.cost ??= item.cost; any = true;
       }
@@ -104,7 +116,7 @@ export function ready(state, id, picked, by, rest = true) {
     o.state = 'ready'; say(s, o, by, o.lines.some(l => missing(l)) ? 'Ready, a part comes later' : 'Ready');
   });
 }
-export const take = (state, id, runner) => edit(state, s => { const o = find(s, id); only(o, 'ready'); o.state = 'out'; o.runner = runner; say(s, o, runner, 'Took it'); });
+export const take = (state, id, runner) => edit(state, s => { const o = find(s, id); only(o, 'ready'); for (const l of o.lines) for (const f of l.from) if (f.out) inDate(s, itemOf(s, l.item), f.lot); o.state = 'out'; o.runner = runner; say(s, o, runner, 'Took it'); });
 // Delivered. given: {item id: amount} if it is less than the runner has; the others go back on the shelf and stay on the request.
 export function deliver(state, id, runner, given = null) {
   return edit(state, s => {
@@ -168,6 +180,13 @@ export function correct(state, id, n, why, by, lot) {
     if (tidy(n) === now) stop(`${item.name} is already ${amount(item, now)}.`); move(s, id, n - now, by, why.trim().slice(0, 120), null, b?.id ?? null);
   });
 }
+// A batch that is out of date, or nearly: a person checked it, says until when it is good, and why. It stays in the history.
+export const okLot = (state, id, until, why, by) => edit(state, s => {
+  const b = lotOf(s, id) ?? stop('This batch is not here any more.'); if (!b.qty) stop('Nothing is left of this batch.'); if (!okDate(until ?? '') || until < todayOf(s)) stop('Give a new date, from today.'); if (!why?.trim()) stop('Say why it is OK.');
+  b.ok = {until, day: s.today, by, why: why.trim().slice(0, 120)}; s.store.moves.push({id: last(s.store.moves), item: b.item, day: s.today, by, qty: 0, why: `Checked, good until ${until}: ${b.ok.why}`, order: null, lot: b.id});
+});
+// Which jobs got a batch: [{order, qty}]
+export const wentTo = (state, id) => state.store.orders.flatMap(o => o.lines.flatMap(l => l.from.filter(f => f.lot === id && f.got > f.back).map(f => ({order: o, qty: tidy(f.got - f.back)}))));
 // Change what a thing is called and where it is. Its unit is fixed after the first change of stock, because the old numbers would be wrong.
 export const groups = (state, first = []) => [...new Set([...first, ...state.store.items.map(i => i.group)])].filter(Boolean);
 export const unitFixed = (state, id) => state.store.moves.some(m => m.item === id) || state.store.orders.some(o => o.lines.some(l => l.item === id));

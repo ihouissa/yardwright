@@ -30,7 +30,7 @@
 - **Yard plan.** All boats, stages, sheds, lifts and crews on one page, with a list of what needs a decision.
 - **What if a boat is late?** It shows which other boats move and which dates are missed. Nothing changes until you choose "Use this plan".
 - **Jobs.** Stages and tasks, permits, signatures, hours, orders, expected cost and bills for each boat.
-- **Store.** A crew asks for paint and materials on the phone, the store prepares them, a runner brings them, and the cost goes on that boat's job. Scan barcodes with a phone or a USB scanner, and print QR labels.
+- **Store.** A crew asks for paint and materials on the phone, the store prepares them, a runner brings them, and the cost goes on that boat's job. Scan barcodes with a phone or a USB scanner, and print QR labels. Batches with a use-by date: the first date goes out first, and old paint is stopped.
 - **Lift bookings.** Owners ask for a date, or book one, by the rules of the yard.
 - **Yard rules.** Lift days, lift sizes, crews, prices and what an owner must answer are settings, not code.
 - **Phone pages.** A crew reports progress, hours and "I found something". An owner says yes or no to extra work and its price.
