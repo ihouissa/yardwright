@@ -24,6 +24,13 @@ t.boats[0].pay = 'hours'; assert.equal(C.job(t, t.boats[0]).price, 10 * 100 + 25
 t.boats[0].stages[0].done = 1; j = C.job(t, t.boats[0]); assert.deepEqual([j.final, j.ready], [650, 1100]);
 t.bills.push({id: 1, boat: 'b', day: -20, state: 'sent', items: [{row: 's', amount: 1100}]}); j = C.job(t, t.boats[0]); assert.deepEqual([j.ready, j.billed, j.paid], [0, 1100, 0]); assert.ok(C.overdue(t, t.bills[0]));
 t.costs.push({boat: 'b', stage: null, kind: 'other', amount: 30, state: 'invoiced'}); assert.equal(C.job(t, t.boats[0]).spent, 580, 'a cost without a stage counts');
+// Paid by the hour: hours and invoices that come after a bill go on the next bill, and nothing goes on two bills.
+const bill = () => { const list = C.job(t, t.boats[0]).rows.filter(C.ready); t.bills.push({id: t.bills.length + 1, boat: 'b', day: 1, state: 'sent', items: list.map(r => ({row: r.id, amount: r.due}))}); return list.map(r => [r.id, r.due]); };
+assert.deepEqual(bill(), [[null, 36]], 'a cost without a stage goes on a bill, the billed stage does not');
+t.time.push({boat: 'b', stage: 's', hours: 1.333, cost: 50}); assert.equal(C.job(t, t.boats[0]).ready, 133.3, 'only the late hours');
+assert.deepEqual(bill(), [['s', 133.3]]); j = C.job(t, t.boats[0]); assert.equal(j.ready, 0); near(j.billed, j.price, 'all of it is billed once');
+t.costs[0].amount = 100; assert.equal(C.job(t, t.boats[0]).ready, 0, 'a price that goes down is not a bill');
+t = one(); t.boats[0].stages[0].done = 1; assert.deepEqual(bill(), [['s', 1240]]); t.time.push({boat: 'b', stage: 's', hours: 8, cost: 50}); assert.equal(C.job(t, t.boats[0]).ready, 0, 'late hours do not change a fixed price');
 // Extra work brings its price and its budget.
 const before = C.job(s, s.boats[0]).price, y = structuredClone(s); y.extras[0].answer = 'yes'; const x = C.fill(P.addExtra(y, 'x1')); near(C.job(x, x.boats[0]).price, before + 28400, 'extra price once');
 near(C.job(s, P.boatOf(s, 'B63')).extras, 1850, 'an extra outside the plan counts');

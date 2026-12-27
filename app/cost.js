@@ -67,20 +67,21 @@ export function rows(state, b) {
     const end = k => full ? used[k] + ordered[k] : Math.max(budget[k], used[k] + ordered[k]);
     const rate = crew?.cost ?? 0, forecast = {labour: labour + left * rate, material: end('material'), outside: end('outside')}, tot = o => o.labour + o.material + o.outside;
     const price = b.pay === 'hours' && !more.extra ? charge(state, crew, hours + left, forecast.material + forecast.outside, more.fee) : budget.price;
+    const billed = sum(bills.flatMap(x => x.items).filter(i => i.row === id), i => i.amount), due = Math.round((price - billed) * 100) / 100;
     return {id, name, crew: crewId, done, extra: more.extra, budget, plan: {labour: budget.hours * rate, material: budget.material, outside: budget.outside}, hours, hoursEnd: hours + left, left, used, ordered, forecast, price,
-      planned: budget.hours * rate + budget.material + budget.outside, spent: tot(used), waiting: tot(ordered), final: tot(forecast), billed: sum(bills.flatMap(x => x.items).filter(i => i.row === id), i => i.amount)};
+      planned: budget.hours * rate + budget.material + budget.outside, spent: tot(used), waiting: tot(ordered), final: tot(forecast), billed, due};
   };
   const out = b.stages.map(s => line(s.id, s.name, s.crew, s.budget, s.done, {extra: s.extra, left: s.left, fee: state.lifts.find(l => l.id === s.lift)?.fee}));
   for (const x of state.extras) if (x.boat === b.id && x.answer === 'yes' && !b.stages.some(s => s.id === x.id)) out.push(line(x.id, x.name, x.crew, extraBudget(state, x), 1, {extra: true}));
   if ([...time, ...costs].some(e => !out.some(r => r.id === e.stage))) out.push(line(null, 'Not for one stage', null, {hours: 0, material: 0, outside: 0, price: 0}, 1));
   return out;
 }
-export const ready = r => r.done === 1 && !r.billed && r.price > 0; // finished and not on a bill yet
+export const ready = r => r.done === 1 && r.due > 0; // finished, and all or a part of its price is not on a bill yet
 export function job(state, b) {
   const list = rows(state, b), t = k => sum(list, r => r[k]), price = t('price'), final = t('final'), bills = state.bills.filter(x => x.boat === b.id);
   const kinds = Object.fromEntries(['labour', 'material', 'outside'].map(k => [k, {planned: sum(list, r => r.plan[k]), spent: sum(list, r => r.used[k]), waiting: sum(list, r => r.ordered[k]), final: sum(list, r => r.forecast[k])}]));
   return {rows: list, kinds, price, extras: sum(list.filter(r => r.extra), r => r.price), planned: t('planned'), spent: t('spent'), waiting: t('waiting'), final, profit: price - final, margin: price ? (price - final) / price : 0,
-    hours: t('hours'), hoursPlanned: sum(list, r => r.budget.hours), hoursEnd: t('hoursEnd'), billed: sum(bills, total), paid: sum(bills.filter(x => x.state === 'paid'), total), ready: sum(list.filter(ready), r => r.price)};
+    hours: t('hours'), hoursPlanned: sum(list, r => r.budget.hours), hoursEnd: t('hoursEnd'), billed: sum(bills, total), paid: sum(bills.filter(x => x.state === 'paid'), total), ready: sum(list.filter(ready), r => r.due)};
 }
 export const total = bill => sum(bill.items, i => i.amount);
 export const dueDay = (state, bill) => bill.day + state.money.terms;
