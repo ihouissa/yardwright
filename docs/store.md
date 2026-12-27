@@ -30,10 +30,22 @@ The page **Stock** shows what is on each shelf, what is asked for, and what runs
 
 The page **Today** shows late requests and what runs low.
 
+## Codes and labels
+
+![One thing: stock, codes with their pack size, last changes](pictures/thing.webp)
+
+- **Scan** on the page Stock finds a thing. On the crew's page, it puts the thing on the list. Scan a shelf label to see that shelf.
+- **Three ways to scan:** the camera of the phone, a USB or Bluetooth scanner that types like a keyboard, or a picture. You can always type the code.
+- **A code that is not known** asks: is it one you already have, or a new thing? You teach the app each code once. The app does not look for products on the internet.
+- **One thing can have several codes,** each with its own pack: a can of 5 litres and a drum of 20 litres. The stock stays in litres.
+- **Labels** prints QR codes for things without a code, and for shelves: 24 on an A4 sheet.
+
+The camera works only on a safe address (https), or on the same computer. On a phone, put the app behind https first.
+
 ## Price
 
 A thing costs the job what it cost the yard on the day it was first picked for that request. A new price does not change older costs. When the owner pays by the hour, the markup of the yard comes on top, as for other materials.
 
 ## Limits
 
-This is a demo in one browser. The crew, the store and the runner are three pages, not three phones: a request does not reach another device. There is no sign-in, so "You are" is only a choice. There are no orders to suppliers and no barcodes yet.
+This is a demo in one browser. The crew, the store and the runner are three pages, not three phones: a request does not reach another device. There is no sign-in, so "You are" is only a choice. There are no orders to suppliers yet.

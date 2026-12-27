@@ -1,9 +1,11 @@
 // The store rules: stock, requests from the crews, deliveries, and the cost on the job. No page here, so they can be tested alone, and a server can use them later.
 // Every function that changes something gets a state and gives a new one. If a step is not allowed it throws an Error with words for the person.
-//   item:    {id, name, group, unit, step, shelf, stock, low, cost, words, crews}       stock = what is on the shelf now
+//   item:    {id, name, group, unit, step, shelf, stock, low, cost, words, crews, codes}       stock = what is on the shelf now
 //   request: {id, boat, stage, crew, day, need, now, note, state, runner, lines, log}   state: waiting, picking, ready, out, done, cancelled
 //   line:    {item, ask, out, got, back, no, cost}   out = taken from the shelf, not delivered yet; got = delivered; back = returned; no = will not come
+//   code:    {code, size, note}   a barcode on a thing; size = how much is in that pack, in the unit of the thing (null = not known)
 //   move:    {id, item, day, by, qty, why, order}    every change of stock. The stock of an item is always the sum of its moves
+import {find as look, ours, tidyCode} from './codes.js';
 export const STATES = {waiting: 'Waiting', picking: 'Being picked', ready: 'Ready', out: 'On its way', done: 'Delivered', cancelled: 'Cancelled'};
 export const REASONS = ['Counted', 'Broken or spilled', 'Too old', 'Used in the yard'];
 const LATIN = {'ä': 'a', 'ö': 'o', 'ü': 'u'}, tidy = n => Math.round(n * 1000) / 1000, cents = n => Math.round(n * 100) / 100, stop = why => { throw new Error(why); };
@@ -22,6 +24,10 @@ export const isLow = (state, item) => free(state, item) <= item.low;
 export const lowItems = state => state.store.items.filter(i => isLow(state, i)).sort((a, b) => free(state, a) - a.low - (free(state, b) - b.low));
 // The work of the store in its order: late first, then "now", then by the day it is needed.
 export const queue = state => state.store.orders.filter(isOpen).sort((a, b) => isLate(state, b) - isLate(state, a) || b.now - a.now || a.need - b.need || a.id - b.id);
+
+// A store that was saved by an older version: what is new is added, what was there stays as it is.
+export function upgrade(store) { for (const i of store.items) i.codes ??= []; return store; }
+export const shelves = state => [...new Set(state.store.items.map(i => i.shelf).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en', {numeric: true}));
 
 const edit = (state, fn) => { const next = structuredClone(state); fn(next); return next; };
 const good = (item, n, what = 'amount') => { if (!Number.isFinite(n) || n <= 0 || n > 9999) stop(`Give the ${what} of ${item.name}.`); if (Math.abs(n / item.step - Math.round(n / item.step)) > 1e-6) stop(`${item.name} goes in steps of ${amount(item, item.step)}.`); return tidy(n); };
@@ -111,11 +117,21 @@ export function correct(state, id, n, why, by) {
   return edit(state, s => { const item = itemOf(s, id) ?? stop('The store does not have this.'); if (!Number.isFinite(n) || n < 0 || n > 99999) stop('Give what is on the shelf now.'); if (!why?.trim()) stop('Give a reason.'); if (tidy(n) === item.stock) stop(`${item.name} is already ${amount(item, item.stock)}.`); move(s, id, n - item.stock, by, why.trim().slice(0, 120)); });
 }
 export const setLow = (state, id, low) => edit(state, s => { if (!(low >= 0 && low <= 9999)) stop('Give a number from 0.'); itemOf(s, id).low = tidy(low); });
-export function addItem(state, {name, group, unit, shelf = '', cost = 0, low = 0, stock = 0}, by) {
+// A barcode for a thing. One thing can have many, each with its own pack size. One code is never on two things.
+function link(state, item, {code, size = null, note = ''}) {
+  code = tidyCode(code); if (code.length < 3) stop('Scan or type the code.'); if (code.length > 100) stop('This code is too long.');
+  if (ours(code)) stop('This is a label that Yardwright made. It works already.');
+  const had = look(state, code); if (had.kind === 'thing') stop(had.item.id === item.id ? 'This code is on this thing already.' : `This code is on ${had.item.name}.`);
+  if (size !== null) size = good(item, size, 'pack size');
+  item.codes.push({code, size, note: note.trim().slice(0, 40)});
+}
+export const addCode = (state, id, code) => edit(state, s => link(s, itemOf(s, id) ?? stop('The store does not have this.'), code));
+export const dropCode = (state, id, code) => edit(state, s => { const i = itemOf(s, id) ?? stop('The store does not have this.'); i.codes = i.codes.filter(c => c.code !== code); });
+export function addItem(state, {name, group, unit, shelf = '', cost = 0, low = 0, stock = 0, codes = []}, by) {
   return edit(state, s => {
     name = name.trim(); if (!name) stop('Give it a name.'); if (s.store.items.some(i => plain(i.name) === plain(name))) stop('The store has this already.');
     if (![cost, low, stock].every(n => Number.isFinite(n) && n >= 0)) stop('Give numbers from 0.');
-    const id = 'n' + (Math.max(0, ...s.store.items.map(i => +(/^n(\d+)$/.exec(i.id)?.[1] ?? 0))) + 1); s.store.items.push({id, name, group, unit, step: ['L', 'kg'].includes(unit) ? .5 : 1, shelf: shelf.trim(), stock: 0, low: tidy(low), cost: cents(cost), words: '', crews: []}); move(s, id, stock, by, 'New in the store');
+    const id = 'n' + (Math.max(0, ...s.store.items.map(i => +(/^n(\d+)$/.exec(i.id)?.[1] ?? 0))) + 1); s.store.items.push({id, name, group, unit, step: ['L', 'kg'].includes(unit) ? .5 : 1, shelf: shelf.trim().toUpperCase(), stock: 0, low: tidy(low), cost: cents(cost), words: '', crews: [], codes: []}); for (const c of codes) link(s, itemOf(s, id), c); move(s, id, stock, by, 'New in the store');
   });
 }
 
