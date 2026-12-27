@@ -41,6 +41,10 @@ A bill keeps the tax, the name of the tax and the time to pay of the day it is m
 
 Things that the [store](store.md) delivers are costs of the job too. They come by themselves, with the number of the request.
 
+## Finished on the phone
+
+When a crew taps **Finished**, the job stays on the crew page for that day with an **Undo**. Undo brings back the progress and the tasks as they were. After the office signs the stage or puts it on a bill, the crew must ask the office.
+
 ## Extra work
 
 ![Phone pages: crew, owner, booking, map](pictures/phone.webp)

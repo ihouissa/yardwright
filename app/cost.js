@@ -74,7 +74,13 @@ export function fill(state) {
 }
 // Keeps the tasks and the progress of a stage equal. spread: progress is known, so the first tasks are done first. gather: the tasks are known.
 export function spread(s) { let left = s.done * sum(s.tasks, t => t.hours); for (const t of s.tasks) { t.done = isDone(s) ? 1 : Math.min(1, Math.max(0, left / t.hours)); left -= t.hours; } }
-export function gather(s) { s.done = s.tasks.every(t => t.done === 1) ? 1 : Math.min(.99, sum(s.tasks, t => t.done * t.hours) / sum(s.tasks, t => t.hours)); }
+export function gather(s) { delete s.was; s.done = s.tasks.every(t => t.done === 1) ? 1 : Math.min(.99, sum(s.tasks, t => t.done * t.hours) / sum(s.tasks, t => t.hours)); }
+// A crew says that a stage is finished. `was` keeps what it was before, so that a wrong tap can go back on the same day. Both change the stage.
+export function finish(s, today) { s.was = {day: today, done: s.done, tasks: s.tasks.map(t => t.done)}; s.done = 1; spread(s); }
+export const finishedOn = (s, today) => isDone(s) && s.was?.day === today;
+// Why a crew cannot go back any more: the office works with it already. null: it can.
+export const fixedBy = (state, s) => state.bills.some(b => b.items.some(i => i.row === s.id)) ? 'It is on a bill.' : s.signed ? `${s.signed.who} signed it.` : null;
+export function reopen(s) { s.done = s.was.done; s.tasks.forEach((t, i) => { t.done = s.was.tasks[i]; }); delete s.was; }
 
 // One line for each stage, for each agreed extra that is not in the plan, and for costs that belong to no stage.
 export function rows(state, b) {
