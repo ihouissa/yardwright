@@ -140,6 +140,19 @@ export function addBooking(state, r) {
 // The plan as it will be if the yard accepts every request that waits, so two owners cannot ask for the same place.
 export const withRequests = (state, but) => state.requests.filter(r => r.answer === 'new' && r.id !== but).reduce(addBooking, state);
 
+// A request keeps its date, but the plan can change under it. undefined = still free; a slot = the next free one; null = none.
+export function otherDate(state, r) {
+  const free = slots(withRequests(state, r.id), {service: r.service, length: r.length, weight: r.info.weight}, true);
+  return free.some(x => x.day === r.day && x.launch === r.launch && x.lift === r.lift) ? undefined : free.find(x => x.day > r.day) ?? free[0] ?? null;
+}
+// Refused requests stay until their date has passed, the first date first.
+export const refused = state => state.requests.filter(r => r.answer === 'no' && r.day > state.today).sort((a, b) => a.day - b.day);
+// A refused request waits for an answer again. null: its date is not free now, so it cannot hold it a second time.
+export function reopen(state, id) {
+  const r = state.requests.find(r => r.id === id); if (r?.answer !== 'no' || otherDate(state, r) !== undefined) return null;
+  const next = structuredClone(state); next.requests.find(r => r.id === id).answer = 'new'; return next;
+}
+
 // Spare days: how long each stage can wait before the boat is late. 0 means that the end date depends on it.
 export function spare(boat) {
   const end = lastDay(boat) + 1, out = new Map(), follows = new Map(boat.stages.map(s => [s.id, []]));

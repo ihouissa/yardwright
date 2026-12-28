@@ -43,6 +43,12 @@ const h = structuredClone(s); h.rules.days = [false, true, true, true, false]; h
 assert.ok(P.warnings(h).some(w => w.kind === 'lift')); assert.deepEqual(starts(P.replan(h)), starts(h), 'new rules move nothing alone');
 const fixed = P.replan(h, {strict: true}); sound(fixed, 'rules'); assert.equal(P.warnings(fixed).filter(w => w.kind === 'lift' && w.day > s.today).length, 0, 'the new plan follows the rules');
 assert.ok(P.slots(P.withRequests({...s, requests: Array.from({length: 3}, (_, i) => ({...s.requests[0], id: i + 1, day: 21, launch: 25}))}), {service: s.rules.services[0], length: 12, weight: 9}).every(x => x.day !== 21 || x.lift !== 'Lift 75 t'), 'requests hold their date');
+// A refused request stays, and can wait for an answer again while its date is free.
+const no = structuredClone(s); no.requests[0].answer = 'no'; assert.deepEqual(P.refused(no).map(r => r.id), [1]); assert.deepEqual(P.refused(s), []);
+assert.deepEqual(P.reopen(no, 1), s, 'open again: the same request, with its date'); assert.equal(P.reopen(s, 1), null, 'only a refused request');
+const taken = structuredClone(no); taken.requests.push({...s.requests[0], id: 2}); // the lift has room for one more boat that day
+assert.equal(P.reopen(taken, 1), null, 'the date went to another owner'); assert.equal(P.otherDate(taken, taken.requests[1]), undefined, 'who keeps it');
+assert.deepEqual(P.refused({...no, today: q.day}), [], 'it leaves the page when its date has passed');
 const g = structuredClone(s); g.boats[0].stages[4].after = ['s8']; assert.throws(() => P.replan(g), /circle/);
 assert.equal(P.say(11, {weekday: 'long', day: 'numeric', month: 'long'}), 'Tuesday, 9 February'.replace(',', P.say(11, {weekday: 'long', day: 'numeric', month: 'long'}).includes(',') ? ',' : ''));
 console.log('all pass; most boats moved by one delay:', most);
