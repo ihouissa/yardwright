@@ -5,7 +5,7 @@
 **Bookings** shows the requests that wait for an answer, and all booked lifts.
 
 - **Accept** puts the boat in the plan with its lift, its work and its launch.
-- **Refuse** makes the date free again.
+- **Refuse** makes the date free again. The request stays under **Refused** until its date has passed. **Open again** puts it back, if nobody else took the date.
 - If the date is not free any more, the app offers the next free one. Agree it with the owner first.
 
 ## The page for customers

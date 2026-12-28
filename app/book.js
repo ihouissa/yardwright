@@ -5,28 +5,25 @@ import {S, keep, draw, toast, esc, icon, logo, money, plural, len, day, crew} fr
 const $ = s => document.querySelector(s), main = $('#main'), FT = 3.2808;
 const long = d => P.say(d, {weekday: 'short', day: 'numeric', month: 'short'}), change = fn => { const next = structuredClone(S); fn(next); keep(next); };
 const ASKS = {weight: ['Weight', 'Weight, tonnes'], beam: ['Beam (width)', 'Beam'], draft: ['Draft (depth)', 'Draft'], insurance: ['Insurance', 'The boat is insured']};
-const liftName = id => P.liftOf(S, id)?.name ?? id;
+const boatOf = id => S.requests.find(r => r.id === id).boat, liftName = id => P.liftOf(S, id)?.name ?? id;
 
 /* The office: requests that wait, and the lifts that are booked */
 export function bookings() {
-  const wait = S.requests.filter(r => r.answer === 'new'), {rules} = S;
+  const wait = S.requests.filter(r => r.answer === 'new'), no = P.refused(S), {rules} = S;
   const lifts = S.boats.flatMap(b => b.stages.filter(s => s.lift && s.start >= S.today).map(s => [b, s])).sort((a, b) => a[1].start - b[1].start);
   const facts = r => [r.info?.contact, r.info?.weight ? `${r.info.weight} t` : 'Weight not known: ask before the lift', r.info?.beam && `beam ${len(r.info.beam)}`, r.info?.draft && `draft ${len(r.info.draft)}`, r.info?.insurance && `insured: ${r.info.insurance.toLowerCase()}`, r.info?.deposit && `deposit ${money(r.info.deposit)}`].filter(Boolean).map(esc).join(', ');
   main.innerHTML = `<header class="fam-head"><div><h1>Bookings</h1><p class="fam-soft sub">${{ask: 'Owners ask for a date. You decide.', direct: 'Owners book a free date themselves.', office: 'Only the office books.'}[rules.who]}</p></div><a class="fam-btn" href="#/rules">Yard rules</a><a class="fam-btn"${wait.length ? '' : ' data-kind="main"'} href="#/book/office">New booking</a></header><div class="wrap">
-    ${wait.length ? `<h2 style="margin-top:0">Waiting for your answer</h2>${wait.map((r, i) => { const other = moved(r); return `<div class="extra"><b>${esc(r.boat)}, ${len(r.length)}</b><b>${long(r.day)}</b><p>${esc(r.service.name)}. Back in the water ${long(r.launch)}. ${esc(liftName(r.lift))}.<br>${esc(r.owner)}, ${facts(r)}.</p>${other === undefined ? '' : `<p class="fam-note" data-tone="late" style="grid-column:1/-1">${icon('warn')}<span>This date is not free now. ${other ? `The next free date is ${long(other.day)}. Agree it with the owner first.` : 'No other date is free.'}</span></p>`}<div class="row">${other === null ? '' : `<button class="fam-btn"${i ? '' : ' data-kind="main"'} data-accept="${r.id}">${other ? `Book ${long(other.day)}` : 'Accept'}</button>`}<button class="fam-btn" data-refuse="${r.id}">Refuse</button></div></div>`; }).join('')}` : ''}
-    <h2${wait.length ? '' : ' style="margin-top:0"'}>Booked lifts</h2><table class="fam-table table book"><thead><tr><th>Day</th><th>Boat</th><th>Lift</th></tr></thead><tbody>${lifts.map(([b, s]) => `<tr><td>${s.start === S.today ? 'Today' : long(s.start)}</td><td><a href="#/boat/${b.id}">${esc(b.name)}</a><small>${esc(s.name)}, ${len(b.length)}${b.booked && s.name === 'Lift out' ? `. ${facts(b)}` : ''}</small></td><td>${esc(liftName(s.lift))}</td></tr>`).join('')}</tbody></table></div>`;
-}
-// A request keeps its date, but the plan can change under it. undefined = still free; a slot = the next free one; null = none.
-function moved(r) {
-  const free = P.slots(P.withRequests(S, r.id), {service: r.service, length: r.length, weight: r.info.weight}, true);
-  return free.some(x => x.day === r.day && x.launch === r.launch && x.lift === r.lift) ? undefined : free.find(x => x.day > r.day) ?? free[0] ?? null;
+    ${wait.length ? `<h2 style="margin-top:0">Waiting for your answer</h2>${wait.map((r, i) => { const other = P.otherDate(S, r); return `<div class="extra"><b>${esc(r.boat)}, ${len(r.length)}</b><b>${long(r.day)}</b><p>${esc(r.service.name)}. Back in the water ${long(r.launch)}. ${esc(liftName(r.lift))}.<br>${esc(r.owner)}, ${facts(r)}.</p>${other === undefined ? '' : `<p class="fam-note" data-tone="late" style="grid-column:1/-1">${icon('warn')}<span>This date is not free now. ${other ? `The next free date is ${long(other.day)}. Agree it with the owner first.` : 'No other date is free.'}</span></p>`}<div class="row">${other === null ? '' : `<button class="fam-btn"${i ? '' : ' data-kind="main"'} data-accept="${r.id}">${other ? `Book ${long(other.day)}` : 'Accept'}</button>`}<button class="fam-btn" data-refuse="${r.id}">Refuse</button></div></div>`; }).join('')}` : ''}
+    ${no.length ? `<h2${wait.length ? '' : ' style="margin-top:0"'}>Refused</h2>${no.map(r => `<div class="extra"><b>${esc(r.boat)}, ${len(r.length)}</b><b>${long(r.day)}</b><p>${esc(r.service.name)}. ${esc(r.owner)}, ${facts(r)}.</p><div class="row">${P.otherDate(S, r) === undefined ? `<button class="fam-btn" data-reopen="${r.id}" aria-label="Open the request of ${esc(r.boat)} again">Open again</button>` : '<span class="fam-soft">This date is not free now. For another date, make a new booking.</span>'}</div></div>`).join('')}` : ''}
+    <h2${wait.length || no.length ? '' : ' style="margin-top:0"'}>Booked lifts</h2><table class="fam-table table book"><thead><tr><th>Day</th><th>Boat</th><th>Lift</th></tr></thead><tbody>${lifts.map(([b, s]) => `<tr><td>${s.start === S.today ? 'Today' : long(s.start)}</td><td><a href="#/boat/${b.id}">${esc(b.name)}</a><small>${esc(s.name)}, ${len(b.length)}${b.booked && s.name === 'Lift out' ? `. ${facts(b)}` : ''}</small></td><td>${esc(liftName(s.lift))}</td></tr>`).join('')}</tbody></table></div>`;
 }
 main.addEventListener('click', e => {
-  const d = e.target.closest('button')?.dataset ?? {}, id = +(d.accept ?? d.refuse); if (!id) return;
-  const r = S.requests.find(r => r.id === id), other = d.accept ? moved(r) : undefined;
+  const d = e.target.closest('button')?.dataset ?? {}, id = +(d.accept ?? d.refuse ?? d.reopen); if (!id) return;
+  if (d.reopen) { const next = P.reopen(S, id); if (next) keep(next); draw(); $(`[data-refuse="${id}"]`)?.focus(); return toast(next ? `${boatOf(id)} waits for your answer again. The date is kept.` : 'This date is not free now.'); }
+  const r = S.requests.find(r => r.id === id), other = d.accept ? P.otherDate(S, r) : undefined;
   const next = d.accept ? P.addBooking(S, {...r, ...other}) : structuredClone(S);
   Object.assign(next.requests.find(r => r.id === id), other, {answer: d.accept ? 'yes' : 'no'});
-  keep(next); draw(); toast(d.accept ? `${r.boat} is in the plan.` : `${r.boat} is refused. The date is free again.`);
+  keep(next); draw(); toast(d.accept ? `${r.boat} is in the plan.` : `${r.boat} is refused. The date is free again.`); if (d.refuse) $(`[data-reopen="${id}"]`)?.focus({preventScroll: true});
 });
 
 /* Book a lift: for a customer, or for the office */
