@@ -211,6 +211,13 @@ function owner(id) {
   };
 }
 
+/* Every form: only spaces is not an answer. The browser accepts them in a required field, so this looks first and shows its message at the field. */
+document.addEventListener('submit', e => {
+  const blank = [...e.target.elements].find(x => x.required && !x.value.trim()); if (!blank) return;
+  e.preventDefault(); e.stopPropagation();
+  blank.setCustomValidity('Fill in this field. Spaces are not enough.'); blank.addEventListener('input', () => blank.setCustomValidity(''), {once: true}); blank.reportValidity();
+}, true);
+
 /* Pages */
 export const label = b => { const w = warnFor(b.id).some(x => x.day <= S.today + 1); return w ? 'stop' : ''; };
 export function draw() {
