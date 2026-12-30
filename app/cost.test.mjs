@@ -70,6 +70,11 @@ C.finish(st, u.today); assert.ok(st.done === 1 && st.tasks.every(x => x.done ===
 C.reopen(st); assert.deepEqual(st, asWas, 'tasks that the office ticked out of order come back too');
 C.finish(st, u.today); st.signed = {who: 'Ana', day: u.today}; assert.equal(C.fixedBy(u, st), 'Ana signed it.'); u.bills.push({id: 1, items: [{row: st.id, amount: 1}]}); assert.equal(C.fixedBy(u, st), 'It is on a bill.');
 C.gather(st); assert.equal(C.finishedOn(st, u.today), false, 'after a change in the office the crew cannot go back to old progress');
+// Wrong hours can be corrected or removed. The first number stays visible, and the cost and the price follow.
+const h = one(); h.boats[0].pay = 'hours'; h.boats[0].stages[0].done = 1; h.time.push({id: 1, boat: 'b', stage: 's', hours: 75, cost: 50}, {id: 2, boat: 'b', stage: 's', hours: 2, cost: 50}); const jh = () => { const j = C.job(h, h.boats[0]); return [j.hours, j.spent, j.price, j.credit]; };
+assert.deepEqual(jh(), [77, 3850, 7700, 0]); h.bills.push({id: 1, boat: 'b', day: 1, state: 'sent', items: [{row: 's', name: 'S', amount: 7700}]});
+C.fixHours(h, 1, 7.5); assert.deepEqual([jh(), h.time[0].was], [[9.5, 475, 950, 6750], 75], 'billed already: the owner gets the difference back'); C.fixHours(h, 1, 8); assert.equal(h.time[0].was, 75, 'the first number stays'); C.fixHours(h, 1, 75); assert.ok(!('was' in h.time[0]), 'back to the first number is no change');
+C.fixHours(h, 2, 0); C.fixHours(h, 99, 5); assert.deepEqual([h.time.map(t => t.id), jh()[0]], [[1], 75], 'only that line goes');
 assert.equal(C.csv([['=1+1', 'a"b', 2.345, '-x']]), `'=1+1,"a""b",2.35,'-x`);
 console.log('all pass');
 if (process.argv[2]) { for (const b of s.boats) { const j = C.job(s, b); console.log(b.name.padEnd(16), b.pay, ...['price', 'planned', 'spent', 'waiting', 'final', 'ready', 'billed'].map(k => String(Math.round(j[k])).padStart(8)), (j.margin * 100).toFixed(0) + '%'); } for (const a of C.alerts(s)) console.log(Math.round(a.amount), a.title, '|', a.text); console.log(JSON.stringify(s).length); }
