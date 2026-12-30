@@ -2,6 +2,7 @@
 
 ## Next
 
+- Hours: a wrong number can be corrected or removed. The office does it on the page Hours, where the first number stays visible, and a crew can remove its own hours of the day on the phone. Before, 75 hours instead of 7.5 stayed in the cost and in the price for ever.
 - Fixed: a required field with only spaces is not accepted any more, in all forms. The form stays open and shows the field. Before, an owner could agree to extra work without a name, a customer could ask for a lift without a contact, and a crew could report a problem without words.
 - Bookings: a refused request stays on the page until its date has passed, with the owner's contact. "Open again" puts it back while the date is free. Before, one wrong tap on Refuse removed it from every page.
 - Crew page: a job that is finished stays on the page for the day, with an Undo. It brings back the progress and the tasks. When the office signed it or put it on a bill, the crew must ask the office. Before, one wrong tap removed the job.

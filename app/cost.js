@@ -82,6 +82,14 @@ export const finishedOn = (s, today) => isDone(s) && s.was?.day === today;
 export const fixedBy = (state, s) => state.bills.some(b => b.items.some(i => i.row === s.id)) ? 'It is on a bill.' : s.signed ? `${s.signed.who} signed it.` : null;
 export function reopen(s) { s.done = s.was.done; s.tasks.forEach((t, i) => { t.done = s.was.tasks[i]; }); delete s.was; }
 
+// Wrong hours get the right number, or 0 takes them away. `was` keeps the first number, so that people can see the change. Changes `state`.
+export function fixHours(state, id, hours) {
+  const t = state.time.find(t => t.id === id); if (!t) return;
+  if (!hours) { state.time = state.time.filter(x => x !== t); return; }
+  const first = t.was ?? t.hours; t.hours = hours;
+  if (hours === first) delete t.was; else t.was = first;
+}
+
 // One line for each stage, for each agreed extra that is not in the plan, and for costs that belong to no stage.
 export function rows(state, b) {
   const time = state.time.filter(t => t.boat === b.id), costs = state.costs.filter(c => c.boat === b.id), bills = state.bills.filter(x => x.boat === b.id);
