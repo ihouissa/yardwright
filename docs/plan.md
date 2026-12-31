@@ -24,4 +24,4 @@ The list on the right shows, for example: an owner has not answered, a part has 
 3. Look at the list: which boats move, and which miss their promised date.
 4. Click **Use this plan**, or **Keep the old plan**.
 
-You can also click one bar and ask what happens if that stage takes longer. **Find days with enough people** looks for a plan in which no crew has too much work.
+You can also click one bar and ask what happens if that stage takes longer. The stage keeps its first day if its crew is free for the extra days too. **Find days with enough people** looks for a plan in which no crew has too much work.

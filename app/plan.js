@@ -92,9 +92,10 @@ export function late(state, boatId, days) {
   if (now.length) { const s = now.reduce((x, y) => endOf(y) < endOf(x) ? y : x); s.days += days; } else if (open[0]) open[0].start += days;
   return replan(next, {}, state);
 }
+// One stage takes longer. It still starts on its day if its crew is free for the extra days too.
 export function stageLonger(state, stageId, days) {
-  const next = structuredClone(state), s = next.boats.flatMap(b => b.stages).find(x => x.id === stageId);
-  if (s.start <= next.today) s.days += days; else s.start += days;
+  const next = structuredClone(state);
+  next.boats.flatMap(b => b.stages).find(x => x.id === stageId).days += days;
   return replan(next, {}, state);
 }
 // Extra work that the owner agreed to goes into the plan before the stage it holds up.

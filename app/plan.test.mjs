@@ -17,6 +17,14 @@ for (const b of s.boats) for (const n of [1, 5, 10]) {
   most = Math.max(most, P.compare(s, l).boats.length);
 }
 assert.equal(JSON.stringify(s), same, 'a question must not change the plan');
+// A stage that takes longer keeps its crew for longer, also when it has not begun.
+for (const b of s.boats) for (const w of b.stages) if (!P.isDone(w)) for (const n of [1, 3, 5]) {
+  const l = P.stageLonger(s, w.id, n), name = `${b.name} ${w.name} ${n} longer`; sound(l, name);
+  assert.equal(starts(l)[w.id][1], w.days + n, name);
+  for (const [id, [d]] of Object.entries(starts(s))) assert.ok(starts(l)[id][0] >= d, name + ': nothing may move earlier');
+}
+const coat = P.stageLonger(s, 's5', 5); assert.deepEqual(starts(coat).s5, [23, 20], 'the topcoat starts on its day and ends a week later');
+assert.ok(P.load(coat, 'paint').get(23) >= 6, 'its painters are not free in the first week');
 const x = P.addExtra(s, 'x1'); sound(x, 'extra'); assert.equal(P.boatOf(x, 'B62').stages.length, 13);
 const t = P.replan(s, {strict: true}); sound(t, 'strict');
 assert.equal(P.warnings(t).filter(w => w.kind === 'crew' && w.day > s.today + 12).length, 0, 'no over-booked crew later');
