@@ -12,7 +12,7 @@ ab('screenshot',`/tmp/yardshots/${S}-ask.png`);
 ok('question changes nothing until used',ev(`return localStorage.getItem('yardwright-demo-1')===null`));
 ok('other boat',ev(`const s=q('#lateBoat');s.value='B01';s.dispatchEvent(new Event('change',{bubbles:true}));q('[data-late="1"]').click();await w(50);return /Back in service/.test(q('#panel2').textContent)`));
 ok('Escape closes',ev(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await w(50);return !q('.moves')`));
-ok('stage longer',ev(`const b=q('[data-stage][aria-label*="Topcoat"][data-boat="B62"]');b.click();await w(50);q('[data-longer="5"]').click();await w(50);return qa('.s.moved').length>3&&qa('.ghost').length>2`));
+ok('stage longer',ev(`const b=q('[data-stage][aria-label*="Topcoat"][data-boat="B62"]');b.click();await w(50);q('[data-longer="5"]').click();await w(50);return /25 Feb to 24 Mar/.test(q('[data-stage="'+b.dataset.stage+'"]').getAttribute('aria-label'))&&qa('.s.moved').length>3&&qa('.ghost').length>2`));
 ok('use it, stays after reload',ev(`q('#use').click();await w(50);return !!localStorage.getItem('yardwright-demo-1')&&/miss its date/.test(q('#panel2').textContent)`));
 ok('start again',ev(`q('#again').click();await w(50);return !/miss its date/.test(q('#panel2').textContent)`));
 ok('enough people',ev(`q('#even').click();await w(50);return qa('.moves li').length>=1`));
