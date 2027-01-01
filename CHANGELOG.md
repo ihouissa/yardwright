@@ -2,6 +2,7 @@
 
 ## Next
 
+- Bookings: an accepted booking can be cancelled. The lift is free again, no other boat moves, and the request stays with the owner's contact, so it can open again. Before, one wrong Accept, or an owner who changed their mind, held the lift for ever.
 - Fixed: "What if this takes longer?" on a stage that has not begun makes the stage longer. Before, it only started later, so its crew looked free in days when it still has work.
 - Hours: a wrong number can be corrected or removed. The office does it on the page Hours, where the first number stays visible, and a crew can remove its own hours of the day on the phone. Before, 75 hours instead of 7.5 stayed in the cost and in the price for ever.
 - Fixed: a required field with only spaces is not accepted any more, in all forms. The form stays open and shows the field. Before, an owner could agree to extra work without a name, a customer could ask for a lift without a contact, and a crew could report a problem without words.
