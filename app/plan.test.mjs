@@ -57,6 +57,14 @@ assert.deepEqual(P.reopen(no, 1), s, 'open again: the same request, with its dat
 const taken = structuredClone(no); taken.requests.push({...s.requests[0], id: 2}); // the lift has room for one more boat that day
 assert.equal(P.reopen(taken, 1), null, 'the date went to another owner'); assert.equal(P.otherDate(taken, taken.requests[1]), undefined, 'who keeps it');
 assert.deepEqual(P.refused({...no, today: q.day}), [], 'it leaves the page when its date has passed');
+// An accepted booking can be cancelled: the plan is what it was, and the request stays. Work, money or the store on the job stop it.
+const yes = P.addBooking(s, q); yes.requests[0].answer = 'yes'; const gone = P.cancelBooking(yes, 'N1');
+assert.deepEqual(gone.boats, s.boats, 'the boat is gone and no other boat moves'); assert.deepEqual(P.liftUse(gone, q.lift), P.liftUse(s, q.lift), 'the lift is free');
+assert.deepEqual(P.refused(gone).map(r => [r.id, r.cancelled, r.info.contact]), [[1, true, 'tove@example.com']]); assert.deepEqual(P.reopen(gone, 1), s, 'open again: it waits for an answer, with its date');
+const later = structuredClone(yes); for (const x of P.boatOf(later, 'N1').stages) x.start += 5; const r5 = P.cancelBooking(later, 'N1').requests[0]; assert.deepEqual([r5.day, r5.launch], [q.day + 5, q.launch + 5], 'the date that the boat had last');
+assert.equal(P.cancelBooking(s, 'B48'), null, 'only a booking'); assert.equal(P.cancelBooking(s, 'N9'), null);
+for (const k of ['bills', 'time', 'costs', 'extras', 'orders']) { const n = structuredClone(yes); (k === 'orders' ? n.store : n)[k].push({boat: 'N1'}); assert.ok(P.bookingFixedBy(n, P.boatOf(n, 'N1')), k); assert.equal(P.cancelBooking(n, 'N1'), null, k); }
+const begun = structuredClone(yes); P.boatOf(begun, 'N1').stages[0].done = .5; assert.equal(P.cancelBooking(begun, 'N1'), null, 'work has begun');
 const g = structuredClone(s); g.boats[0].stages[4].after = ['s8']; assert.throws(() => P.replan(g), /circle/);
 assert.equal(P.say(11, {weekday: 'long', day: 'numeric', month: 'long'}), 'Tuesday, 9 February'.replace(',', P.say(11, {weekday: 'long', day: 'numeric', month: 'long'}).includes(',') ? ',' : ''));
 console.log('all pass; most boats moved by one delay:', most);

@@ -146,12 +146,26 @@ export function otherDate(state, r) {
   const free = slots(withRequests(state, r.id), {service: r.service, length: r.length, weight: r.info.weight}, true);
   return free.some(x => x.day === r.day && x.launch === r.launch && x.lift === r.lift) ? undefined : free.find(x => x.day > r.day) ?? free[0] ?? null;
 }
-// Refused requests stay until their date has passed, the first date first.
+// The request that a booked boat came from, and why its booking cannot be cancelled any more. null: it can.
+export const requestOf = (state, b) => b.booked ? state.requests.find(r => 'N' + r.id === b.id) : undefined;
+export function bookingFixedBy(state, b) {
+  const has = list => list?.some(x => x.boat === b.id);
+  return b.stages.some(s => s.done) ? 'The work on it has begun.' : has(state.bills) ? 'It is on a bill.' : has(state.time) ? 'Hours are saved for it.' : has(state.costs) ? 'It has orders or invoices.' : has(state.store?.orders) ? 'The store has a request for it.' : has(state.extras) ? 'It has extra work.' : null;
+}
+// The boat leaves the plan and its lift is free again. The request stays with the refused ones, on the date that the boat had last. No other boat moves. null: it cannot be cancelled.
+export function cancelBooking(state, boatId) {
+  const b = boatOf(state, boatId), r = b && requestOf(state, b); if (!r || bookingFixedBy(state, b)) return null;
+  const next = structuredClone(state), lifts = b.stages.filter(s => s.lift).sort((x, y) => x.start - y.start);
+  next.boats = next.boats.filter(x => x.id !== boatId);
+  Object.assign(next.requests.find(x => x.id === r.id), {answer: 'no', cancelled: true, day: lifts[0].start, launch: lifts.at(-1).start, lift: lifts[0].lift});
+  return next;
+}
+// Refused and cancelled requests stay until their date has passed, the first date first.
 export const refused = state => state.requests.filter(r => r.answer === 'no' && r.day > state.today).sort((a, b) => a.day - b.day);
-// A refused request waits for an answer again. null: its date is not free now, so it cannot hold it a second time.
+// A refused or cancelled request waits for an answer again. null: its date is not free now, so it cannot hold it a second time.
 export function reopen(state, id) {
   const r = state.requests.find(r => r.id === id); if (r?.answer !== 'no' || otherDate(state, r) !== undefined) return null;
-  const next = structuredClone(state); next.requests.find(r => r.id === id).answer = 'new'; return next;
+  const next = structuredClone(state), again = next.requests.find(r => r.id === id); again.answer = 'new'; delete again.cancelled; return next;
 }
 
 // Spare days: how long each stage can wait before the boat is late. 0 means that the end date depends on it.
